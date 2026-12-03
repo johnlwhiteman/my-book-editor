@@ -88,10 +88,10 @@ function fileActions(app, item) {
   return h('button', { class: 'btn small plain', onclick: () => openFile(item) }, 'Open with Default App');
 }
 async function openFile(item) {
-  try { await window.lutefisk.openResearchFile(item.file); } catch (err) { toast(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error'); }
+  try { await window.myBookEditor.openResearchFile(item.file); } catch (err) { toast(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error'); }
 }
 async function openLink(item) {
-  try { await window.lutefisk.openExternal(item.url); } catch { toast('That doesn’t look like a web address.', 'warn'); }
+  try { await window.myBookEditor.openExternal(item.url); } catch { toast('That doesn’t look like a web address.', 'warn'); }
 }
 
 async function addToBibliography(app, item) {

@@ -81,7 +81,7 @@ for (const weight of [400, 700]) {
     const name = `caveat-${subset}-${weight}-normal.woff2`;
     copyFileSync(join(root, 'node_modules', '@fontsource', 'caveat', 'files', name), join(dist, 'renderer', 'fonts', name));
     const range = subset === 'latin' ? 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2212' : 'U+0100-02BA,U+02BD-02C5,U+1E00-1E9F,U+A720-A7FF';
-    css += `@font-face{font-family:'Lutefisk Hand';font-style:normal;font-weight:${weight};font-display:swap;src:url('../fonts/${name}') format('woff2');unicode-range:${range}}\n`;
+    css += `@font-face{font-family:'My Book Editor Hand';font-style:normal;font-weight:${weight};font-display:swap;src:url('../fonts/${name}') format('woff2');unicode-range:${range}}\n`;
   }
 }
 writeFileSync(join(dist, 'renderer', 'styles', 'fonts.css'), css);

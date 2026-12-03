@@ -396,7 +396,7 @@ export async function applyTemplate(app, t, { quiet = false } = {}) {
   if (t.custom && !(app.book.customTemplates || []).some((x) => x.id === t.id)) {
     const { ornamentData, ...copy } = t;
     if (ornamentData && copy.ornamentImg) {
-      try { copy.ornamentImg = await window.lutefisk.writeImage({ name: `ornament-${t.name.toLowerCase()}`, data: Uint8Array.from(atob(ornamentData.split(',')[1]), (c) => c.charCodeAt(0)) }); } catch { copy.ornamentImg = ''; }
+      try { copy.ornamentImg = await window.myBookEditor.writeImage({ name: `ornament-${t.name.toLowerCase()}`, data: Uint8Array.from(atob(ornamentData.split(',')[1]), (c) => c.charCodeAt(0)) }); } catch { copy.ornamentImg = ''; }
     }
     app.book.customTemplates = [...(app.book.customTemplates || []), copy];
     setCustomTemplates(app.book.customTemplates);
@@ -468,7 +468,7 @@ export function openTemplates(app) {
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const yours = bookSample(app, { paras: 2, chars: 150 });
   let live = false;
-  try { live = localStorage.getItem('lutefisk.tplLive') === '1' && !!yours; } catch { /* ignore */ }
+  try { live = localStorage.getItem('mybookeditor.tplLive') === '1' && !!yours; } catch { /* ignore */ }
   const EXAMPLE = { title: 'The Lantern Road', paras: ['Morning came slowly to the valley, spilling over the ridge like honey from a tipped jar. By the time it reached the mill, the river had already begun to sing.', 'She packed the lantern anyway.'] };
   const samples = [];
   const sampleHtml = (t) => {

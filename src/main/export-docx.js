@@ -502,7 +502,7 @@ export async function buildDocx({ dir, book, contents, rasterize }) {
 
   const doc = new Document({
     ...(wordComments.length ? { comments: { children: wordComments } } : {}),
-    creator: book.author || 'Lutefisk Book Editor',
+    creator: book.author || 'My Book Editor',
     title: book.title || 'Untitled',
     description: book.description || '',
     keywords: (book.keywords || []).join(', '),

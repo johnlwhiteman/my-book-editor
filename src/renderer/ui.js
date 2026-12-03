@@ -565,7 +565,7 @@ const assetRevs = new Map();
 export const bumpAsset = (src) => assetRevs.set(String(src), Date.now());
 export const assetUrl = (src) => `book://current/${String(src).split('/').map(encodeURIComponent).join('/')}${assetRevs.has(String(src)) ? `?v=${assetRevs.get(String(src))}` : ''}`;
 
-/** The Lutefisk mark (app icon artwork). */
+/** The My Book Editor mark (app icon artwork). */
 export const brandMark = (size = 20, cls = '') => h('img', { src: 'assets/icon.svg', alt: '', class: `brand-mark ${cls}`.trim(), width: size, height: size, draggable: 'false' });
 
 /**

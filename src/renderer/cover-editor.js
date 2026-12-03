@@ -101,7 +101,7 @@ export function openCoverEditor(app, key, onDone) {
     ctx.drawImage(img, -img.naturalWidth * k / 2, -img.naturalHeight * k / 2, img.naturalWidth * k, img.naturalHeight * k);
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
     if (!blob) throw new Error('Could not create the image');
-    const rel = await window.lutefisk.writeImage({ name: `${key === 'cover' ? 'cover' : 'back-cover'}-crop`, data: new Uint8Array(await blob.arrayBuffer()) });
+    const rel = await window.myBookEditor.writeImage({ name: `${key === 'cover' ? 'cover' : 'back-cover'}-crop`, data: new Uint8Array(await blob.arrayBuffer()) });
     lay.source = source;
     lay.crop = { aspect: st.aspect, zoom: +st.zoom.toFixed(4), cx: +st.cx.toFixed(5), cy: +st.cy.toFixed(5), rot: st.rot };
     b[key] = rel;

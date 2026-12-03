@@ -35,7 +35,7 @@ export function parseAuthors(text) {
  * opts.title: the dialog's heading; opts.ok: the save button's label.
  */
 export function editSource(app, e, { title = 'Source details', ok = 'Save' } = {}) {
-  const B = window.lutefisk;
+  const B = window.myBookEditor;
   return new Promise((resolve) => {
     const style = app.book?.citationStyle || 'apa';
     const inputs = {};
@@ -55,7 +55,7 @@ export function editSource(app, e, { title = 'Source details', ok = 'Save' } = {
     const findBtn = h('button', { type: 'button', class: 'btn small primary', title: 'Analyze — look up this link online and fill in the blank fields (title, authors, date, site and so on)', onclick: () => analyze() }, icon('search', 13), ' Analyze');
 
     const urlBlock = h('div', { class: 'fld src-url src-url-top' }, h('span', {}, 'Link or DOI'), h('div', { class: 'src-url-row' }, url, findBtn), found,
-      h('small', { class: 'privacy-note src-online' }, icon('eye', 13), ' Analyze goes online: it opens this one link (or asks doi.org about a DOI) to read the source’s details. Nothing from your book is sent. Everything else in Lutefisk Book Editor stays on this computer.'));
+      h('small', { class: 'privacy-note src-online' }, icon('eye', 13), ' Analyze goes online: it opens this one link (or asks doi.org about a DOI) to read the source’s details. Nothing from your book is sent. Everything else in My Book Editor stays on this computer.'));
     const grid = h('div', { class: 'src-grid' },
       fld('kind', 'Type', kind),
       fld('authors', 'Authors (Last, First; Last, First — or an organization)', text('authors', authorsText(e.authors))),

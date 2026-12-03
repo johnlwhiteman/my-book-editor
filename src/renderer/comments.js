@@ -1,9 +1,9 @@
 // Word-style comments: balloons in the right margin beside the text they refer
-// to, with replies, resolve and delete. Comment bodies live in lutefisk.yaml under
+// to, with replies, resolve and delete. Comment bodies live in book.yaml under
 // `comments`; the manuscript marks the commented range with CriticMarkup.
 import { h, icon, timeAgo, confirmDialog } from './ui.js';
 
-const NAME_KEY = 'lutefisk.commentAuthor';
+const NAME_KEY = 'mybookeditor.commentAuthor';
 export const commentAuthor = (book) => { try { return localStorage.getItem(NAME_KEY) || book?.author || 'Author'; } catch { return book?.author || 'Author'; } };
 const setAuthor = (n) => { try { localStorage.setItem(NAME_KEY, n); } catch { /* ignore */ } };
 const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -16,7 +16,7 @@ export function createCommentRail(app, editor) {
   editor.container.append(rail);
   let showResolved = false;
   let openEmpty = false; // the Comments button opened the margin even though there are none yet
-  let hidden = (() => { try { return localStorage.getItem('lutefisk.commentsHidden') === '1'; } catch { return false; } })();
+  let hidden = (() => { try { return localStorage.getItem('mybookeditor.commentsHidden') === '1'; } catch { return false; } })();
   let editing = null; // id of a comment whose text is being written
   let activeId = null;
   const cards = new Map();
@@ -128,7 +128,7 @@ export function createCommentRail(app, editor) {
   function setHidden(v) {
     hidden = !!v;
     openEmpty = !hidden;
-    try { localStorage.setItem('lutefisk.commentsHidden', hidden ? '1' : '0'); } catch { /* ignore */ }
+    try { localStorage.setItem('mybookeditor.commentsHidden', hidden ? '1' : '0'); } catch { /* ignore */ }
     update();
   }
   let onCount = null;

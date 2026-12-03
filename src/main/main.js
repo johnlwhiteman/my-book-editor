@@ -1,4 +1,4 @@
-// Lutefisk — Electron main process.
+// My Book Editor — Electron main process.
 //
 // Security model
 //  • Renderer is sandboxed, context-isolated, has no Node.js, and talks to the
@@ -33,9 +33,12 @@ const gunzipAsync = promisify(gunzip);
 import { texToMathml } from '../shared/math.js';
 import { t, setLanguage, LANGUAGE_CODES } from '../shared/i18n.js';
 import { cleanPreset } from '../shared/goal-presets.js';
+import { cleanDateFormat, DEFAULT_DATE_FORMAT } from '../shared/dates.js';
 
 const APP_ROOT = path.join(__dirname, 'renderer');
-const isDev = !app.isPackaged && process.env.LUTEFISK_DEV === '1';
+// The app's pages are served from app://lutefisk (its name before it was My Book Editor). The
+// address is never shown, and the interface's saved settings belong to it, so it stays.
+const isDev = !app.isPackaged && process.env.MYBOOKEDITOR_DEV === '1';
 
 let win = null;
 let bookDir = null; // the only folder the renderer may touch
@@ -67,13 +70,23 @@ protocol.registerSchemesAsPrivileged([
 
 // Sandbox every renderer. (--no-sandbox is only for CI containers running as root.)
 if (!app.commandLine.hasSwitch('no-sandbox')) app.enableSandbox();
-app.setName('Lutefisk Book Editor');
-// Settings, recent books and writing history stay where they've always been (the app was
-// called Lutefisk), so renaming it loses nothing.
-app.setPath('userData', path.join(app.getPath('appData'), 'Lutefisk'));
+app.setName('My Book Editor');
+// Settings, recent books and writing history live in "My Book Editor". The app used to be
+// called Lutefisk: the first time it starts under its new name, its old folder is moved
+// across (or, if that can't be done, simply used where it is), so renaming it loses nothing.
+{
+  const appData = app.getPath('appData');
+  const dir = path.join(appData, 'My Book Editor');
+  const old = path.join(appData, 'Lutefisk');
+  let use = dir;
+  if (!fsSync.existsSync(dir) && fsSync.existsSync(old)) {
+    try { fsSync.renameSync(old, dir); } catch { use = old; }
+  }
+  app.setPath('userData', use);
+}
 const APP_ICON = path.join(__dirname, 'renderer', 'assets', 'icon-512.png');
 app.setAboutPanelOptions({
-  applicationName: 'Lutefisk Book Editor',
+  applicationName: 'My Book Editor',
   applicationVersion: app.getVersion(),
   copyright: 'Your words stay on your computer.',
   credits: 'Write, design and publish books, privately.',
@@ -81,7 +94,7 @@ app.setAboutPanelOptions({
 });
 
 // The app used to be called Chedditor: carry over its recent books, preferences
-// and writing history the first time Lutefisk starts.
+// and writing history the first time My Book Editor starts.
 function migrateFromChedditor() {
   try {
     const oldDir = path.join(app.getPath('appData'), 'Chedditor');
@@ -140,11 +153,11 @@ const tidyAssets = (dir) => trashUnusedAssets(dir, (p) => shell.trashItem(p)).ca
 async function openBookAt(dir) {
   await tidyAssets(dir); // a picture deleted before the app was last quit
   const data = await loadBook(dir);
-  if (data.book?.kind && data.book.kind !== 'book') throw new Error('That project isn’t a book. This version of Lutefisk Book Editor opens books only.');
+  if (data.book?.kind && data.book.kind !== 'book') throw new Error('That project isn’t a book. This version of My Book Editor opens books only.');
   bookDir = dir;
   await researchFolder.ensureReadme(dir, data.book.title).catch(() => {}); // older books get research/README.md too
   await addRecent(dir, data.book.title);
-  win?.setTitle(`${data.book.title || 'Untitled'} — Lutefisk Book Editor`);
+  win?.setTitle(`${data.book.title || 'Untitled'} — My Book Editor`);
   return data;
 }
 
@@ -233,7 +246,7 @@ const overlay = () => (nativeTheme.shouldUseDarkColors
 function createWindow() {
   win = new BrowserWindow({
     width: 1480, height: 940, minWidth: 1080, minHeight: 660,
-    title: 'Lutefisk Book Editor',
+    title: 'My Book Editor',
     icon: APP_ICON,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1e1e' : '#f5f5f7',
     show: false,
@@ -292,7 +305,7 @@ async function writePrefs(p) { await fs.writeFile(prefsFile(), JSON.stringify(p,
 let closeTimer = null;
 
 /* App settings the user controls. Paths are only ever set through a folder chooser. */
-const SETTINGS_DEFAULTS = { autosave: true, autosaveSeconds: 5, rememberLastDir: true, theme: 'system', skin: 'classic', a11yFont: false, a11yContrast: false, a11yMotion: false, a11yFocus: false, a11ySpacing: 'normal', uiZoom: 1, spellDialect: 'american', uiLanguage: 'en-US', spellStyle: true, dictionary: [], goalsOn: true, goalAuthors: null, customGenres: [], toolbarPos: 'top', paneOrder: ['binder', 'editor', 'preview'], editorFont: '', editorFontSync: false, sentenceSpacing: 'one' };
+const SETTINGS_DEFAULTS = { dateFormat: DEFAULT_DATE_FORMAT, autosave: true, autosaveSeconds: 5, rememberLastDir: true, theme: 'system', skin: 'classic', a11yFont: false, a11yContrast: false, a11yMotion: false, a11yFocus: false, a11ySpacing: 'normal', uiZoom: 1, spellDialect: 'american', uiLanguage: 'en-US', spellStyle: true, dictionary: [], goalsOn: true, goalAuthors: null, customGenres: [], toolbarPos: 'top', paneOrder: ['binder', 'editor', 'preview'], editorFont: '', editorFontSync: false, sentenceSpacing: 'one' };
 const SKINS = ['classic', 'paper', 'porcelain', 'linen', 'batik', 'seigaiha', 'washi', 'talavera', 'mudcloth', 'kuba', 'koru', 'meander', 'selbu', 'andean', 'contrast'];
 function cleanSettings(p) {
   const secs = Number(p.autosaveSeconds);
@@ -338,6 +351,11 @@ function cleanSettings(p) {
     goalAuthors: Array.isArray(p.goalAuthors) ? p.goalAuthors.slice(0, 50).map((a, i) => cleanPreset(a, i)) : null,
     uiLanguage: LANGUAGE_CODES.includes(p.uiLanguage) ? p.uiLanguage : 'en-US',
     spellStyle: p.spellStyle !== false,
+    // Insert › Today's Date: how the date is written (see src/shared/dates.js).
+    // The default was "Wednesday, December 2, 2026" for a day; it's now 2026/12/02. A saved copy of the
+    // old default moves to the new one, once (dateFormatV marks settings saved since).
+    dateFormat: p.dateFormatV !== 2 && p.dateFormat === 'dddd, MMMM D, YYYY' ? DEFAULT_DATE_FORMAT : cleanDateFormat(p.dateFormat),
+    dateFormatV: 2,
     dictionary: Array.isArray(p.dictionary) ? [...new Set(p.dictionary.filter((w) => typeof w === 'string').map((w) => w.trim().slice(0, 64)).filter((w) => w && !/[\s<>]/.test(w)))].slice(0, 5000) : [],
   };
 }
@@ -439,7 +457,7 @@ function buildMenu() {
       ],
     },
     { role: 'windowMenu', label: t('Window') },
-    { role: 'help', label: t('Help'), submenu: [{ label: t('Lutefisk Book Editor Help'), accelerator: 'F1', click: send('help') }, { label: t('Guided Tour'), click: send('tour') }, ...(mac ? [] : [{ type: 'separator' }, { role: 'about', label: t('About Lutefisk Book Editor') }])] },
+    { role: 'help', label: t('Help'), submenu: [{ label: t('My Book Editor Help'), accelerator: 'F1', click: send('help') }, { label: t('Guided Tour'), click: send('tour') }, ...(mac ? [] : [{ type: 'separator' }, { role: 'about', label: t('About My Book Editor') }])] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -513,9 +531,9 @@ function registerIpc() {
   handle('book:recent', () => getRecent());
   /** Back to the Library: the book is saved and closed, so the renderer may no longer touch its folder. */
   // The window has saved before it closes the book; pictures deleted from the text go now.
-  handle('book:close', async () => { const dir = bookDir; bookDir = null; win?.setTitle('Lutefisk Book Editor'); if (dir) await tidyAssets(dir); return true; });
+  handle('book:close', async () => { const dir = bookDir; bookDir = null; win?.setTitle('My Book Editor'); if (dir) await tidyAssets(dir); return true; });
 
-  // Books live in ./local/books (or ~/Documents/Lutefisk) by default; other parents must be
+  // Books live in ./local/books (or ~/Documents/My Book Editor) by default; other parents must be
   // picked by the user through the native folder chooser first.
   const allowedParents = new Set();
   let customLibrary = '';
@@ -526,9 +544,9 @@ function registerIpc() {
     if (c.rememberLastDir && c.lastDir) allowedParents.add(c.lastDir); // a folder you chose before
     applyTheme(c.theme);
   });
-  // New books go in local/books under the folder Lutefisk was started from (ignored by git),
+  // New books go in local/books under the folder My Book Editor was started from (ignored by git),
   // unless that folder isn't usable — the root of the disk, or the app's own install folder.
-  const documentsLibraryDir = () => path.join(app.getPath('documents'), 'Lutefisk');
+  const documentsLibraryDir = () => path.join(app.getPath('documents'), 'My Book Editor');
   const cwdLibrary = (() => {
     try {
       const cwd = fsSync.realpathSync(process.cwd());
@@ -540,7 +558,8 @@ function registerIpc() {
   })();
   const defaultLibraryDir = () => cwdLibrary || documentsLibraryDir();
   const libraryDir = () => customLibrary || defaultLibraryDir();
-  const legacyLibraryDir = () => path.join(app.getPath('documents'), 'Chedditor');
+  // Books made under the app's earlier names stay in the Library.
+  const legacyLibraryDirs = () => ['Lutefisk', 'Chedditor'].map((n) => path.join(app.getPath('documents'), n));
 
   handle('library:list', async () => {
     const seen = new Map();
@@ -560,7 +579,7 @@ function registerIpc() {
     };
     for (const r of await getRecent()) await add(r.dir, r.opened);
     customLibrary = cleanSettings(await readPrefs()).libraryDir;
-    for (const lib of [...new Set([libraryDir(), defaultLibraryDir(), documentsLibraryDir(), legacyLibraryDir()])]) {
+    for (const lib of [...new Set([libraryDir(), defaultLibraryDir(), documentsLibraryDir(), ...legacyLibraryDirs()])]) {
       try {
         for (const e of await fs.readdir(lib, { withFileTypes: true })) if (e.isDirectory()) await add(path.join(lib, e.name));
       } catch { /* library folder not created yet */ }
@@ -588,7 +607,7 @@ function registerIpc() {
   /** A project folder the app already knows: a recent one, or one inside a library folder. */
   async function knownProject(dir) {
     if (typeof dir !== 'string' || !path.isAbsolute(dir)) return false;
-    const known = (await getRecent()).some((r) => r.dir === dir) || [libraryDir(), defaultLibraryDir(), documentsLibraryDir(), legacyLibraryDir()].includes(path.dirname(dir));
+    const known = (await getRecent()).some((r) => r.dir === dir) || [libraryDir(), defaultLibraryDir(), documentsLibraryDir(), ...legacyLibraryDirs()].includes(path.dirname(dir));
     return known && (await isBookDir(dir));
   }
   handle('library:reveal', async (dir) => {
@@ -633,7 +652,7 @@ function registerIpc() {
     if (!(await knownProject(dir))) throw new Error('That project couldn’t be found.');
     // Deleting happens from the Library, where no book is open: let go of the
     // folder if it was the last one open, so it can move to the Trash.
-    if (bookDir && path.resolve(bookDir) === path.resolve(dir)) { bookDir = null; win?.setTitle('Lutefisk Book Editor'); }
+    if (bookDir && path.resolve(bookDir) === path.resolve(dir)) { bookDir = null; win?.setTitle('My Book Editor'); }
     await shell.trashItem(dir);
     const list = (await getRecent()).filter((r) => r.dir !== dir);
     await fs.writeFile(recentFile(), JSON.stringify(list, null, 2), { mode: 0o600 });
@@ -670,7 +689,7 @@ function registerIpc() {
     if (!target || (target !== bookDir && !(await knownProject(target)))) throw new Error('That project couldn’t be found.');
     const prefs = await readPrefs();
     let out = where === 'beside' ? path.dirname(target) : cleanSettings(prefs).backupDir;
-    const testOut = !app.isPackaged && process.env.LUTEFISK_TEST_OUT;
+    const testOut = !app.isPackaged && process.env.MYBOOKEDITOR_TEST_OUT;
     if (testOut) { out = testOut; choose = false; }
     if (where !== 'beside' && (choose || !out)) {
       const res = await dialog.showOpenDialog(win, { title: 'Choose a Folder for the Backup', buttonLabel: 'Back Up Here', defaultPath: out || path.dirname(target), properties: ['openDirectory', 'createDirectory'] });
@@ -723,22 +742,22 @@ function registerIpc() {
   handle('book:openPath', async (dir) => {
     if (typeof dir !== 'string' || !path.isAbsolute(dir)) throw new Error('Invalid folder');
     if (!(await isBookDir(dir))) {
-      // A dropped lutefisk.yaml (or an older book.yaml) is fine too.
-      if (['lutefisk.yaml', 'book.yaml'].includes(path.basename(dir)) && (await isBookDir(path.dirname(dir)))) return openBookAt(path.dirname(dir));
-      throw new Error('That folder isn’t a book (there’s no lutefisk.yaml inside).');
+      // A dropped book.yaml (or an older lutefisk.yaml) is fine too.
+      if (['book.yaml', 'lutefisk.yaml'].includes(path.basename(dir)) && (await isBookDir(path.dirname(dir)))) return openBookAt(path.dirname(dir));
+      throw new Error('That folder isn’t a book (there’s no book.yaml inside).');
     }
     return openBookAt(dir);
   });
 
-  /** Open a book: its folder or its lutefisk.yaml. */
+  /** Open a book: its folder or its book.yaml. */
   handle('book:open', async () => {
     const mac = process.platform === 'darwin';
-    const testIn = !app.isPackaged && process.env.LUTEFISK_TEST_IN;
+    const testIn = !app.isPackaged && process.env.MYBOOKEDITOR_TEST_IN;
     const res = testIn ? { canceled: false, filePaths: [testIn] } : await dialog.showOpenDialog(win, {
       title: 'Open', buttonLabel: 'Open', defaultPath: await startDir(),
-      message: 'Choose a book folder or its lutefisk.yaml.',
+      message: 'Choose a book folder or its book.yaml.',
       properties: mac ? ['openFile', 'openDirectory'] : ['openDirectory'],
-      filters: [{ name: 'Books (lutefisk.yaml)', extensions: ['yaml'] }],
+      filters: [{ name: 'Books (book.yaml)', extensions: ['yaml'] }],
     });
     if (res.canceled || !res.filePaths[0]) return null;
     const pick = res.filePaths[0];
@@ -747,7 +766,7 @@ function registerIpc() {
     if (st.isFile()) {
       dir = path.dirname(pick);
     }
-    if (!(await isBookDir(dir))) throw new Error('That isn’t a book (there’s no lutefisk.yaml in the folder).');
+    if (!(await isBookDir(dir))) throw new Error('That isn’t a book (there’s no book.yaml in the folder).');
     await rememberDir(path.dirname(dir));
     return openBookAt(dir);
   });
@@ -762,7 +781,7 @@ function registerIpc() {
   handle('book:save', async ({ book, files, removed, notes, removedNotes }) => {
     const dir = requireBook();
     await saveBook(dir, book, files || {}, Array.isArray(removed) ? removed : [], notes || {}, Array.isArray(removedNotes) ? removedNotes : []);
-    win?.setTitle(`${book.title || 'Untitled'} — Lutefisk Book Editor`);
+    win?.setTitle(`${book.title || 'Untitled'} — My Book Editor`);
     return { ok: true, savedAt: Date.now() };
   });
 
@@ -913,7 +932,7 @@ function registerIpc() {
     const rm = (f) => fs.rm(f, { force: true }).catch(() => {});
     if (scope === 'all') {
       const dirs = new Set((await getRecent()).map((r) => r.dir));
-      for (const lib of [libraryDir(), defaultLibraryDir(), documentsLibraryDir(), legacyLibraryDir()]) {
+      for (const lib of [libraryDir(), defaultLibraryDir(), documentsLibraryDir(), ...legacyLibraryDirs()]) {
         try { for (const e of await fs.readdir(lib, { withFileTypes: true })) if (e.isDirectory()) dirs.add(path.join(lib, e.name)); } catch { /* none */ }
       }
       if (bookDir) dirs.add(bookDir);
@@ -943,7 +962,7 @@ function registerIpc() {
 
   handle('shell:open', (url) => {
     const u = new URL(String(url));
-    // Handed to the user's own browser (or mail app), outside Lutefisk.
+    // Handed to the user's own browser (or mail app), outside My Book Editor.
     if (u.protocol !== 'https:' && u.protocol !== 'http:' && u.protocol !== 'mailto:') throw new Error('Only web and email links can be opened');
     return shell.openExternal(u.toString());
   });
@@ -1023,13 +1042,13 @@ function registerIpc() {
 }
 
 function reveal(file) {
-  if (!process.env.LUTEFISK_TEST_OUT) shell.showItemInFolder(file);
+  if (!process.env.MYBOOKEDITOR_TEST_OUT) shell.showItemInFolder(file);
 }
 
 async function saveTarget(book, ext, label) {
   const name = String(book?.title || 'Untitled').replace(/[\\/:*?"<>|]+/g, '').slice(0, 80) || 'book';
   // Automated tests only (never honored in packaged builds).
-  if (!app.isPackaged && process.env.LUTEFISK_TEST_OUT) return path.join(process.env.LUTEFISK_TEST_OUT, `${name}.${ext}`);
+  if (!app.isPackaged && process.env.MYBOOKEDITOR_TEST_OUT) return path.join(process.env.MYBOOKEDITOR_TEST_OUT, `${name}.${ext}`);
   const res = await dialog.showSaveDialog(win, {
     title: `Export ${label}`,
     defaultPath: path.join(bookDir || app.getPath('documents'), `${name}.${ext}`),

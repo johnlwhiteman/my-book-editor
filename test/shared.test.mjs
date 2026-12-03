@@ -55,9 +55,9 @@ test('statistics', () => {
   assert.equal(r.totals.adverbCount, 1);
 });
 
-test('95 templates generate CSS', () => {
-  assert.equal(TEMPLATES.length, 95);
-  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 95);
+test('96 templates generate CSS', () => {
+  assert.equal(TEMPLATES.length, 96);
+  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 96);
   assert.ok(!TEMPLATES.some((t) => /sanskrit|devanagari|vedic|lotus|mantra/.test(t.id)));
   for (const t of TEMPLATES) assert.ok(templateCss(t, '.bk', { dropCaps: true }).includes('.bk .bk-title'));
 });
@@ -287,24 +287,24 @@ test('code blocks: info string, line numbers and more languages', async () => {
   assert.doesNotMatch(renderMarkdown('```js\nconst a = 1;\n```').html, /bk-lnum/);
 });
 
-test('a book folder is marked by lutefisk.yaml; older book.yaml folders migrate on save', async () => {
+test('a book folder is marked by book.yaml; older lutefisk.yaml folders migrate on save', async () => {
   const { mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { isBookDir, loadBook, saveBook, serializeBook, BOOK_FILE } = await import('../src/main/bookstore.js');
-  assert.equal(BOOK_FILE, 'lutefisk.yaml');
+  assert.equal(BOOK_FILE, 'book.yaml');
   const dir = mkdtempSync(join(tmpdir(), 'lf-'));
   try {
     assert.equal(await isBookDir(dir), false);
     const book = defaultBook({ title: 'Old Book' });
-    writeFileSync(join(dir, 'book.yaml'), serializeBook(book));
+    writeFileSync(join(dir, 'lutefisk.yaml'), serializeBook(book));
     assert.equal(await isBookDir(dir), true);
     const loaded = await loadBook(dir);
     assert.equal(loaded.book.title, 'Old Book');
     await saveBook(dir, loaded.book, {}, []);
-    assert.ok(existsSync(join(dir, 'lutefisk.yaml')));
-    assert.ok(!existsSync(join(dir, 'book.yaml')));
-    assert.match(readFileSync(join(dir, 'lutefisk.yaml'), 'utf8'), /title: Old Book/);
+    assert.ok(existsSync(join(dir, 'book.yaml')));
+    assert.ok(!existsSync(join(dir, 'lutefisk.yaml')));
+    assert.match(readFileSync(join(dir, 'book.yaml'), 'utf8'), /title: Old Book/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -476,7 +476,7 @@ import { join as pjoin } from 'node:path';
 test('research: scenes, character and place sheets load their text with the book', async () => {
   const dir = mkdtempSync(pjoin(tmpdir(), 'lf-'));
   mkdirSync(pjoin(dir, 'chapters')); mkdirSync(pjoin(dir, 'research'));
-  wf(pjoin(dir, 'lutefisk.yaml'), 'title: T\nsections:\n  - id: cha-c1c1\n    type: chapter\nresearch:\n  - id: res-aaaa1\n    kind: scene\n    store: note\n    title: Draft\n  - id: res-bbbb2\n    kind: note\n    title: N\n');
+  wf(pjoin(dir, 'book.yaml'), 'title: T\nsections:\n  - id: cha-c1c1\n    type: chapter\nresearch:\n  - id: res-aaaa1\n    kind: scene\n    store: note\n    title: Draft\n  - id: res-bbbb2\n    kind: note\n    title: N\n');
   wf(pjoin(dir, 'chapters', 'cha-c1c1.md'), 'Hello');
   wf(pjoin(dir, 'research', 'res-aaaa1.md'), 'A drafted scene.');
   wf(pjoin(dir, 'research', 'res-bbbb2.md'), 'A note.');
@@ -503,4 +503,40 @@ test('the app’s own styles never reach the book’s drop-cap class (it widened
   const css = readFileSync(new URL('../src/renderer/styles/app.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   // .dc is on every chapter with a drop cap (bookhtml.js); app.css styles the editor and dialogs only.
   assert.doesNotMatch(css, /(^|[\s,}>+~])\.dc(?![\w-])/m);
+});
+
+import { formatDate, cleanDateFormat, DEFAULT_DATE_FORMAT, DATE_FORMATS } from '../src/shared/dates.js';
+
+test('today’s date: default pattern, tokens, brackets and clean-up', () => {
+  const d = new Date(2026, 11, 2, 14, 5, 9);
+  assert.equal(DEFAULT_DATE_FORMAT, 'YYYY/MM/DD');
+  assert.equal(formatDate(d), '2026/12/02');
+  assert.equal(formatDate(d, 'dddd, MMMM D, YYYY'), 'Wednesday, December 2, 2026');
+  assert.equal(formatDate(d, 'YYYY-MM-DD'), '2026-12-02');
+  assert.equal(formatDate(d, 'ddd, MMM Do, YY'), 'Wed, Dec 2nd, 26');
+  assert.equal(formatDate(d, 'dddd [at] h:mm A'), 'Wednesday at 2:05 PM');
+  assert.equal(formatDate(d, 'HH:mm:ss'), '14:05:09');
+  assert.equal(formatDate(new Date(2026, 0, 11), 'Do'), '11th');
+  assert.equal(formatDate(new Date(2026, 0, 23), 'Do'), '23rd');
+  assert.equal(formatDate(d, 'dddd', 'fr'), 'mercredi');
+  assert.equal(formatDate(d, 'dddd', 'not-a-language-xx'), 'Wednesday');
+  assert.equal(cleanDateFormat(''), DEFAULT_DATE_FORMAT);
+  assert.equal(cleanDateFormat(42), DEFAULT_DATE_FORMAT);
+  assert.equal(cleanDateFormat('YYYY\nMM'), 'YYYY MM');
+  assert.ok(cleanDateFormat('D'.repeat(200)).length <= 80);
+  for (const f of DATE_FORMATS) assert.match(formatDate(d, f), /2026|26/);
+});
+
+test('built-in templates are black and white; Journal and Diary are dated-entry designs', () => {
+  for (const t of TEMPLATES) {
+    assert.equal(t.accent, '#1f1f1f', `${t.id} has a color`);
+    assert.doesNotMatch(templateCss(t, '.bk', { dropCaps: true }), /#(?!1f1f1f|111\b)[0-9a-f]{3,6}\b/i, `${t.id} CSS has a color`);
+  }
+  for (const id of ['journal', 'diary']) {
+    const t = TEMPLATES.find((x) => x.id === id);
+    assert.equal(t.category, 'Journal & Diary');
+    assert.equal(t.numbering, 'none');
+    assert.equal(t.heading, 'title');
+    assert.equal(t.dropcap, 'none');
+  }
 });

@@ -5,7 +5,7 @@
 // In the chapter Markdown a mark is one of:
 //   {%%marked text%%}{%r-id:type%}   a mark on a stretch of text (delete, cap, ital, …)
 //   {%r-id:type%}                    a mark at a point (insert, ¶, comma, …)
-// Who made it, the text to insert and any note live in lutefisk.yaml under
+// Who made it, the text to insert and any note live in book.yaml under
 // review.marks[id]; book.review.guide is the style guide chosen for the book.
 
 /** The inks a mark can be written in (light and dark-mode shades). Red is the default. */

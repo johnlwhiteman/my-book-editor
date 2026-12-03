@@ -32,7 +32,7 @@ export function createPrintPreview(host, app) {
   const sayPt = () => sizeSel.setAttribute('aria-valuetext', `${sizeSel.value} points`);
   sizeSel.addEventListener('input', sayPt);
   rangeBubble(sizeSel, (v) => `${v} pt`, { hover: true });
-  const mag = magnifier('lutefisk.printZoom', () => fit());
+  const mag = magnifier('mybookeditor.printZoom', () => fit());
   // Drop caps: Off, two lines or three lines. The size is shared with e-books.
   const dcBtn = h('button', { class: 'chip-toggle', title: 'Drop caps in print', 'aria-haspopup': 'menu', onclick: () => {
     const cur = printDropCaps(app.book) ? dropCapLines(app.book) : 0;
@@ -65,12 +65,12 @@ export function createPrintPreview(host, app) {
   const PLAIN = [['cream', 'Cream'], ['white', 'Bright White'], ['ivory', 'Ivory'], ['natural', 'Natural'], ['recycled', 'Recycled'], ['laid', 'Laid'], ['linen', 'Linen'], ['parchment', 'Parchment'], ['antique', 'Antique'], ['gray', 'Newsprint']];
   const PAPERS = [...PLAIN, ...ART_PAPERS.map(([v, l]) => [v, l])];
   const regions = [...new Set(ART_PAPERS.map((a) => a[2]))];
-  let paper = (() => { try { return localStorage.getItem('lutefisk.printPaper') || 'cream'; } catch { return 'cream'; } })();
+  let paper = (() => { try { return localStorage.getItem('mybookeditor.printPaper') || 'cream'; } catch { return 'cream'; } })();
   if (!PAPERS.some(([v]) => v === paper)) paper = 'cream';
   const showPaper = (v) => { for (const [k] of PAPERS) stage.classList.toggle(`paper-${k}`, k === v); };
   const setPaper = (v = paper) => {
     paper = v; showPaper(v);
-    try { localStorage.setItem('lutefisk.printPaper', v); } catch { /* ignore */ }
+    try { localStorage.setItem('mybookeditor.printPaper', v); } catch { /* ignore */ }
   };
   // A small page in each paper or artwork, for the list.
   const paperSwatch = (v) => () => h('span', { class: `pp-stage sp-paper paper-${v}` }, h('span', { class: 'pp-page' }));
@@ -453,7 +453,7 @@ html,body{margin:0;padding:0;background:#fff}
 ${styleEl.textContent}
 </style></head><body>${parts.join('\n')}</body></html>`;
     toast('Rendering PDF…');
-    return window.lutefisk.exportPdf({ html, widthIn: m.t.w, heightIn: m.t.h, title: app.book.title });
+    return window.myBookEditor.exportPdf({ html, widthIn: m.t.w, heightIn: m.t.h, title: app.book.title });
   }
 
   return {

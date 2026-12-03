@@ -6,7 +6,7 @@
 // in Book settings › Style. Proofreading starts off each time the app opens.
 //
 // The marks sit in the chapter Markdown (see shared/review.js); who made each one,
-// its text and note live in lutefisk.yaml under review.marks. They show only in the
+// its text and note live in book.yaml under review.marks. They show only in the
 // editor, only while Review is on, and never reach the previews or any export.
 // Open marks count in the Book Audit until they're removed.
 import { h, icon, dialog, toast, confirmDialog, popover } from './ui.js';
@@ -49,7 +49,7 @@ export function createReview(app, { onChange, available = () => true, step, clea
     app.markDirty();
   }
   const info = (id) => (app.book?.review?.marks || {})[id] || null;
-  /** accept: make the change (where Lutefisk can); otherwise just take the mark away. */
+  /** accept: make the change (where My Book Editor can); otherwise just take the mark away. */
   function finish(id, accept, how) {
     const res = ed().finishReview(id, accept);
     if (!res) return false;

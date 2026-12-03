@@ -191,7 +191,7 @@ export function defaultBook(meta = {}) {
   const mk = (type, extra = {}) => ({ id: newId(type.slice(0, 3)), type, enabled: true, ...extra });
   const chapter = mk('chapter', { title: '' }); // shown as “Chapter One”
   return {
-    format: 'lutefisk/1',
+    format: 'mybookeditor/1',
     title: meta.title || 'Untitled Book',
     subtitle: meta.subtitle || '',
     author: meta.author || '',

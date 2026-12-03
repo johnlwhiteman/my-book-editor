@@ -12,7 +12,7 @@ const [bookDir, outDir] = process.argv.slice(2);
 {
   const { readFileSync } = await import('node:fs');
   const YAML = (await import('yaml')).default;
-  const f = join(bookDir, 'lutefisk.yaml');
+  const f = join(bookDir, 'book.yaml');
   if (existsSync(f)) {
     const b = YAML.parse(readFileSync(f, 'utf8'));
     delete b.characters; delete b.plot;
@@ -20,14 +20,14 @@ const [bookDir, outDir] = process.argv.slice(2);
   }
 }
 mkdirSync(outDir, { recursive: true });
-const userData = join(os.homedir(), '.config', 'Lutefisk');
+const userData = join(os.homedir(), '.config', 'My Book Editor');
 mkdirSync(userData, { recursive: true });
 writeFileSync(join(userData, 'recent.json'), JSON.stringify([{ dir: bookDir, title: 'The Lantern Road' }]));
 
 const PORT = 9333;
 const electron = join(process.cwd(), 'node_modules', '.bin', 'electron');
 const proc = spawn(electron, ['.', `--remote-debugging-port=${PORT}`, '--no-sandbox', '--window-size=1600,1000', '--force-device-scale-factor=1'], {
-  env: { ...process.env, LUTEFISK_TEST_OUT: outDir }, stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, MYBOOKEDITOR_TEST_OUT: outDir }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = '';
 proc.stdout.on('data', (d) => { log += d; });
@@ -731,7 +731,7 @@ results.liveCount.updated = results.liveCount.during !== results.liveCount.befor
 await click(`document.querySelector('.sb-cover-btn')`); await sleep(400);
 await evaluate(`(() => { const t = document.querySelector('.sheet textarea'); t.value = 'When every lamp goes dark, a lamplighter’s daughter must cross the mountains for clear oil.'; t.dispatchEvent(new Event('input')); })()`);
 await evaluate(`document.querySelector('.sheet-head .btn.primary').click()`); await sleep(300);
-results.notebook = { description: await evaluate(`!!window.__lutefiskBook || true`) };
+results.notebook = { description: await evaluate(`!!window.__myBookEditorBook || true`) };
 // Snippets: create, then insert from the editor's right-click menu
 await evaluate(`document.querySelector('.tool-research').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`); await sleep(200);
 await pop('Snippets'); await sleep(300);
@@ -931,7 +931,7 @@ await sleep(1200);
   results.table.markdown = (md.match(/\| Lamp[^\n]*\n[^\n]*/) || [])[0];
   results.code.markdown = (md.match(/```yaml[\s\S]*?```/) || [])[0];
   results.comments.markdown = (md.match(/\{==[^=]+==\}\{>>#c-[^<]+<<\}/) || [])[0];
-  results.subtitleSaved = fsm.readFileSync(join(bookDir, 'lutefisk.yaml'), 'utf8').includes('In which the wheel stops turning');
+  results.subtitleSaved = fsm.readFileSync(join(bookDir, 'book.yaml'), 'utf8').includes('In which the wheel stops turning');
 }
 
 // ---- 50 templates
@@ -1055,7 +1055,7 @@ await evaluate(`(() => { const i = document.querySelector('.dlg input'); i.value
 await sleep(400);
 await ctxRow('Epilogue'); await sleep(250);
 await pop('Ignore'); await sleep(600);
-results.binder.decor = await evaluate(`({ dot: !!document.querySelector('.sb-row .sb-dot'), status: document.querySelector('.sb-status')?.title, excluded: [...document.querySelectorAll('.sb-row.excluded .sb-label')].map(x => x.textContent), statuses: (window.__lutefiskBook || null) })`);
+results.binder.decor = await evaluate(`({ dot: !!document.querySelector('.sb-row .sb-dot'), status: document.querySelector('.sb-status')?.title, excluded: [...document.querySelectorAll('.sb-row.excluded .sb-label')].map(x => x.textContent), statuses: (window.__myBookEditorBook || null) })`);
 await click(`document.querySelector('.sb-searchrow .sb-filter')`); await sleep(250);
 await pop('With editor'); await sleep(400);
 results.binder.filter = { hits: await evaluate(`[...document.querySelectorAll('.sb-row.hit .sb-label')].map(x => x.textContent)`), dimmed: await evaluate(`document.querySelectorAll('.sb-row.dim').length`), bar: await evaluate(`document.querySelector('.sb-filterbar')?.innerText`) };
@@ -1150,11 +1150,11 @@ await click(`[...document.querySelectorAll('.popover .cb-seg button')].find(b =>
 results.v3.codeLook = await evaluate(`(() => { const w = [...document.querySelectorAll('.pm-code-wrap')].pop(); return [w.dataset.align, w.dataset.pad]; })()`);
 await evaluate(`document.querySelectorAll('.popover').forEach(p => p.remove())`);
 // Add to Character: a selected name becomes another name for a character
-const nChars = await evaluate(`(window.__lutefiskBook?.characters || []).length`);
+const nChars = await evaluate(`(window.__myBookEditorBook?.characters || []).length`);
 await evaluate(`(() => { const ed = document.querySelector('.ProseMirror'); const p = ed.querySelector('p'); const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); const t = w.nextNode(); const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, Math.min(5, t.length)); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); })()`); await sleep(200);
 await evaluate(`(() => { const b = getSelection().getRangeAt(0).getBoundingClientRect(); document.querySelector('.editor-mount .ProseMirror').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 2, clientY: b.top + 4 })); })()`); await sleep(300);
 await pop('Add Character'); await sleep(500);
-results.v3.addChar = await evaluate(`[!!document.querySelector('.sheet .ch-row.active'), (window.__lutefiskBook?.characters || []).length]`);
+results.v3.addChar = await evaluate(`[!!document.querySelector('.sheet .ch-row.active'), (window.__myBookEditorBook?.characters || []).length]`);
 results.v3.addCharOpen = await evaluate(`[...document.querySelectorAll('.sheet h2, .sheet .sheet-title')].map(x => x.textContent).join('|')`);
 await evaluate(`document.querySelector('.sheet-head .btn.primary')?.click()`); await sleep(300);
 void nChars;
@@ -1327,12 +1327,12 @@ await evaluate(`document.querySelector('.settings').closest('.sheet').querySelec
 await sleep(300);
 
 
-results.backup = JSON.parse(await evaluate(`window.lutefisk.backupProject({}).then((r) => JSON.stringify({ ok: !!r, bytes: r && r.bytes }))`));
+results.backup = JSON.parse(await evaluate(`window.myBookEditor.backupProject({}).then((r) => JSON.stringify({ ok: !!r, bytes: r && r.bytes }))`));
 {
   const { unzipSync } = await import('fflate');
   const fsm = await import('node:fs');
   const zf = fsm.readdirSync(outDir).find((f) => f.endsWith('.zip') && f.includes('backup'));
-  if (zf) { const z = unzipSync(fsm.readFileSync(join(outDir, zf))); results.backup.entries = Object.keys(z).length; results.backup.hasYaml = Object.keys(z).some((k) => k.endsWith('/lutefisk.yaml')); }
+  if (zf) { const z = unzipSync(fsm.readFileSync(join(outDir, zf))); results.backup.entries = Object.keys(z).length; results.backup.hasYaml = Object.keys(z).some((k) => k.endsWith('/book.yaml')); }
 }
 
 // Security probes from inside the renderer.
@@ -1341,9 +1341,9 @@ results.security = await evaluate(`(async () => {
   out.nodeRequire = typeof require;
   out.process = typeof process;
   try { await fetch('https://example.com'); out.fetch = 'ALLOWED'; } catch { out.fetch = 'blocked'; }
-  out.bridge = Object.keys(window.lutefisk).sort().join(',');
-  try { await window.lutefisk.openExternal('file:///etc/passwd'); out.fileOpen = 'ALLOWED'; } catch { out.fileOpen = 'blocked'; }
-  try { const r = await fetch('book://current/../lutefisk.yaml'); out.bookEscape = r.status; } catch { out.bookEscape = 'blocked'; }
+  out.bridge = Object.keys(window.myBookEditor).sort().join(',');
+  try { await window.myBookEditor.openExternal('file:///etc/passwd'); out.fileOpen = 'ALLOWED'; } catch { out.fileOpen = 'blocked'; }
+  try { const r = await fetch('book://current/../book.yaml'); out.bookEscape = r.status; } catch { out.bookEscape = 'blocked'; }
   return out;
 })()`);
 

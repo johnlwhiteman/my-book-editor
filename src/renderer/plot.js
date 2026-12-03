@@ -53,7 +53,7 @@ export function openPlot(ctx, sheet) {
   const save = () => ctx.markDirty();
   let focusChar = null;
   let dragging = null;
-  let view = (() => { try { return localStorage.getItem('lutefisk.plotView') === 'timeline' ? 'timeline' : 'board'; } catch { return 'board'; } })();
+  let view = (() => { try { return localStorage.getItem('mybookeditor.plotView') === 'timeline' ? 'timeline' : 'board'; } catch { return 'board'; } })();
 
   const board = h('div', { class: 'pb-board' });
   const scroller = h('div', { class: 'pb-scroll' }, board, h('button', { class: 'pb-add-lane', onclick: () => addLane() }, icon('plus', 14), 'Add Plotline'));
@@ -68,7 +68,7 @@ export function openPlot(ctx, sheet) {
   const viewSeg = segmented([
     { value: 'board', label: 'Board', icon: 'cards', title: 'Board — plotlines across your chapters, in the order you tell them' },
     { value: 'timeline', label: 'Timeline', icon: 'clock', title: 'Timeline — events in the order they happen in the story' },
-  ], view, (v) => { view = v; try { localStorage.setItem('lutefisk.plotView', v); } catch { /* ignore */ } draw(); }, { label: 'Plot view' });
+  ], view, (v) => { view = v; try { localStorage.setItem('mybookeditor.plotView', v); } catch { /* ignore */ } draw(); }, { label: 'Plot view' });
   viewSeg.classList.add('pb-views');
   const boardTools = h('span', { class: 'pb-tools' },
     h('button', { class: 'btn small', onclick: () => addLane() }, icon('plus', 13), 'Plotline'),

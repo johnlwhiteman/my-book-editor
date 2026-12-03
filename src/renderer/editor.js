@@ -643,7 +643,7 @@ class CodeBlockView {
 
 /** Marks the top-level block holding the cursor (used by Focus mode dimming). */
 /* ---- content search: highlight every match of the current query */
-export const searchKey = new PluginKey('lutefisk-search');
+export const searchKey = new PluginKey('mybookeditor-search');
 /** Text of each textblock with one character per position (leaf nodes become U+FFFC). */
 export function textblocks(doc) {
   const out = [];
@@ -790,7 +790,7 @@ const currentBlock = new Plugin({
  * Characters › Appears in (whole words, same capitals, aliases and first names).
  * Code is skipped. Point at a name for a card that opens that character.
  */
-export const charKey = new PluginKey('lutefisk-characters');
+export const charKey = new PluginKey('mybookeditor-characters');
 function findCharacters(doc, chars) {
   const finders = (chars || []).map((c) => ({ c, re: mentionRegex(c) })).filter((x) => x.re);
   if (!finders.length) return DecorationSet.empty;
@@ -841,7 +841,7 @@ let codeStyled = false;
 function styleCodeBlocks() {
   if (codeStyled) return;
   codeStyled = true;
-  document.head.append(h('style', { id: 'lutefisk-code-colors' }, CODE_CSS('.pm-code')));
+  document.head.append(h('style', { id: 'mybookeditor-code-colors' }, CODE_CSS('.pm-code')));
 }
 
 /* ------------------------------------------------- review: proofreader's marks */
@@ -993,6 +993,7 @@ export function createEditor(mount, ctx) {
     'Mod-Alt-c': () => { citeCmd(); return true; },
     'Mod-Alt-e': () => { mathCmd(); return true; },
     'Mod-Alt-i': () => { symbolCmd(); return true; },
+    'Mod-Shift-d': () => { dateCmd(); return true; },
     'Mod-Alt-m': () => { commentCmd(); return true; },
     'Mod-Enter': insertPageBreak,
     'Mod-Shift-e': (st, d) => alignCmd('center')(st, d),
@@ -1268,13 +1269,13 @@ export function createEditor(mount, ctx) {
     }
     view.focus();
   }
-  /** Open a link in the writer's own web browser (or mail app), outside Lutefisk. */
+  /** Open a link in the writer's own web browser (or mail app), outside My Book Editor. */
   function openLink(href) {
     if (!/^(https?|mailto):/i.test(href || '')) return;
-    window.lutefisk?.openExternal?.(href)?.catch?.(() => toast('Couldn’t open that link', 'error'));
+    window.myBookEditor?.openExternal?.(href)?.catch?.(() => toast('Couldn’t open that link', 'error'));
   }
   ctx.openLink = openLink;
-  const IS_MAC = (window.lutefisk?.platform || navigator.platform || '').toLowerCase().startsWith('darwin') || /mac/i.test(navigator.platform || '');
+  const IS_MAC = (window.myBookEditor?.platform || navigator.platform || '').toLowerCase().startsWith('darwin') || /mac/i.test(navigator.platform || '');
   const OPEN_KEY = IS_MAC ? '⌘' : 'Ctrl';
   /* Hovering a link shows its address; ⌘-click (Mac) or Ctrl+click opens it. */
   let linkTip = null, linkTipTimer = 0, linkTipFor = null;
@@ -1410,7 +1411,7 @@ export function createEditor(mount, ctx) {
   /* ---- drawings */
   async function drawCmd(pos = null, node = null) {
     try {
-      const existing = node?.attrs.drawing ? { rel: node.attrs.drawing, pngRel: node.attrs.src, json: await window.lutefisk.readDrawing({ rel: node.attrs.drawing }) } : null;
+      const existing = node?.attrs.drawing ? { rel: node.attrs.drawing, pngRel: node.attrs.src, json: await window.myBookEditor.readDrawing({ rel: node.attrs.drawing }) } : null;
       const res = await openDrawingEditor(existing);
       if (!res) { view.focus(); return; }
       bumpAsset(res.png);
@@ -1489,6 +1490,14 @@ export function createEditor(mount, ctx) {
     const r = commentRanges().find((x) => x.id === id);
     if (!r) return;
     view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, r.from, r.to)).scrollIntoView());
+    view.focus();
+  }
+
+  /* ---- today's date (Settings › Date says how it's written) */
+  function dateCmd() {
+    const text = ctx.dateText?.();
+    if (!text) return;
+    view.dispatch(view.state.tr.insertText(text).scrollIntoView());
     view.focus();
   }
 
@@ -1616,7 +1625,7 @@ export function createEditor(mount, ctx) {
     for (const p of [...parts].reverse()) if (p.out !== p.text) tr.replaceWith(p.a, p.b, schema.text(p.out, p.marks));
   }
   /**
-   * Finish with a mark. accept: make the change it asks for (if Lutefisk can), then take the mark
+   * Finish with a mark. accept: make the change it asks for (if My Book Editor can), then take the mark
    * away; otherwise (Reject, or a mark you fixed by hand) just take it away. One undo step.
    * Returns 'accepted', 'resolved', or null when the change has to be made by hand.
    */
@@ -1782,10 +1791,10 @@ export function createEditor(mount, ctx) {
     if ($from.parent.type === schema.nodes.code_block) { toast('You’re in a code block — right-click in it, or click ⋯ in its bar, to change how it looks', 'info', 2600); return; }
     const selText = view.state.selection.empty ? '' : view.state.doc.textBetween(view.state.selection.from, view.state.selection.to, '\n');
     let layout = 'block';
-    try { layout = localStorage.getItem('lutefisk.codeLayout') === 'inline' ? 'inline' : 'block'; } catch { /* ignore */ }
+    try { layout = localStorage.getItem('mybookeditor.codeLayout') === 'inline' ? 'inline' : 'block'; } catch { /* ignore */ }
     if (selText && !selText.includes('\n') && selText.length < 120) layout = 'inline';
     let last = '';
-    try { last = localStorage.getItem('lutefisk.codeLang') || ''; } catch { /* ignore */ }
+    try { last = localStorage.getItem('mybookeditor.codeLang') || ''; } catch { /* ignore */ }
     const lang = h('select', { class: 'code-lang-sel', 'aria-label': 'Language' });
     let group = null;
     for (const [id, label, g] of CODE_LANGUAGES) {
@@ -1796,10 +1805,10 @@ export function createEditor(mount, ctx) {
     const lines = h('input', { type: 'checkbox', 'aria-label': 'Show line numbers' });
     const colors = h('input', { type: 'checkbox', checked: true, 'aria-label': 'Color the code' });
     const border = h('select', { 'aria-label': 'Border' }, CODE_BORDERS.map(([v, l]) => h('option', { value: String(v) }, l)));
-    try { border.value = localStorage.getItem('lutefisk.codeBorder') || '0'; } catch { border.value = '0'; }
+    try { border.value = localStorage.getItem('mybookeditor.codeBorder') || '0'; } catch { border.value = '0'; }
     if (!border.value) border.value = '0';
     const align = h('select', { 'aria-label': 'Align' }, CODE_ALIGNS.map(([v, l]) => h('option', { value: v }, `Align ${l.toLowerCase()}`)));
-    try { align.value = localStorage.getItem('lutefisk.codeAlign') || 'left'; } catch { align.value = 'left'; }
+    try { align.value = localStorage.getItem('mybookeditor.codeAlign') || 'left'; } catch { align.value = 'left'; }
     if (!align.value) align.value = 'left';
     const code = h('textarea', { class: 'code-paste', rows: 10, spellcheck: 'false', placeholder: 'Paste or type code here (optional — you can also type in the block afterwards)', 'aria-label': 'Code' });
     code.value = selText;
@@ -1834,7 +1843,7 @@ export function createEditor(mount, ctx) {
     requestAnimationFrame(() => code.focus());
     const res = await dialog({ title: 'Insert code', body, ok: 'Insert', cancel: 'Cancel', wide: true });
     if (!res) { view.focus(); return; }
-    try { localStorage.setItem('lutefisk.codeLang', lang.value); localStorage.setItem('lutefisk.codeLayout', layout); localStorage.setItem('lutefisk.codeBorder', border.value); localStorage.setItem('lutefisk.codeAlign', align.value); } catch { /* ignore */ }
+    try { localStorage.setItem('mybookeditor.codeLang', lang.value); localStorage.setItem('mybookeditor.codeLayout', layout); localStorage.setItem('mybookeditor.codeBorder', border.value); localStorage.setItem('mybookeditor.codeAlign', align.value); } catch { /* ignore */ }
     if (layout === 'inline') {
       const t = code.value.replace(/\s*\n\s*/g, ' ').trim();
       if (!t) { view.focus(); return; }
@@ -1960,7 +1969,7 @@ export function createEditor(mount, ctx) {
       ...lintItems,
       { label: 'Cut', icon: 'clear', hint: '⌘X', disabled: !hasSel, onClick: () => { view.focus(); document.execCommand('cut'); } },
       { label: 'Copy', icon: 'doc', hint: '⌘C', disabled: !hasSel, onClick: () => { view.focus(); document.execCommand('copy'); } },
-      { label: 'Paste', icon: 'export', hint: '⌘V', onClick: () => { view.focus(); window.lutefisk.paste?.(); } },
+      { label: 'Paste', icon: 'export', hint: '⌘V', onClick: () => { view.focus(); window.myBookEditor.paste?.(); } },
       '-',
       ...(inCode ? [{ header: 'Code block' }, { node: codeOptionsPanel(view.state.doc.nodeAt(codeAt).attrs, (attrs) => { const n = view.state.doc.nodeAt(codeAt); if (n) view.dispatch(view.state.tr.setNodeMarkup(codeAt, null, { ...n.attrs, ...attrs })); view.focus(); }) }, '-'] : []),
       // The selection (or the link under the pointer)
@@ -2206,12 +2215,12 @@ export function createEditor(mount, ctx) {
   alignMenu.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openAlignList(); } });
   /* ---- text color: printed in the book (e-ink shows it as gray) */
   const TEXT_COLORS = [['#1f1f1f', 'Ink'], ['#6b6b6b', 'Gray'], ['#b03a2e', 'Red'], ['#c0571b', 'Orange'], ['#8a6d1d', 'Ochre'], ['#2e7d32', 'Green'], ['#00796b', 'Teal'], ['#1f5fa8', 'Blue'], ['#283593', 'Navy'], ['#6a3d9a', 'Purple'], ['#ad1457', 'Magenta'], ['#6d4c41', 'Brown']];
-  let textPen = (() => { try { return localStorage.getItem('lutefisk.textColor') || '#b03a2e'; } catch { return '#b03a2e'; } })();
+  let textPen = (() => { try { return localStorage.getItem('mybookeditor.textColor') || '#b03a2e'; } catch { return '#b03a2e'; } })();
   const colorActive = (st) => { const { from, to, empty, $from } = st.selection; const m = schema.marks.textColor; return empty ? !!m.isInSet(st.storedMarks || $from.marks()) : st.doc.rangeHasMark(from, to, m); };
   const applyColor = (c) => {
     const { state } = view;
     const { from, to, empty } = state.selection;
-    if (c) { textPen = c; try { localStorage.setItem('lutefisk.textColor', c); } catch { /* ignore */ } drawColorBtn(); }
+    if (c) { textPen = c; try { localStorage.setItem('mybookeditor.textColor', c); } catch { /* ignore */ } drawColorBtn(); }
     if (empty) {
       // No selection: the next text you type gets the color (or loses it).
       const tr = state.tr.removeStoredMark(schema.marks.textColor);
@@ -2242,11 +2251,11 @@ export function createEditor(mount, ctx) {
   const colorGroup = h('span', { class: 'ql-split' }, colorBtn, colorMore);
   /* ---- highlighter: soft, see-through colors for marking up your own text (not printed in the book) */
   const HL_COLORS = [['yellow', 'Yellow'], ['bright', 'Bright Yellow'], ['green', 'Green'], ['blue', 'Blue'], ['pink', 'Pink'], ['orange', 'Orange'], ['purple', 'Purple']];
-  let hlPen = (() => { try { return { color: JSON.parse(localStorage.getItem('lutefisk.hlPen'))?.color || 'yellow', size: 'full' }; } catch { return { color: 'yellow', size: 'full' }; } })();
+  let hlPen = (() => { try { return { color: JSON.parse(localStorage.getItem('mybookeditor.hlPen'))?.color || 'yellow', size: 'full' }; } catch { return { color: 'yellow', size: 'full' }; } })();
   const hlActive = (st) => { const { from, to, empty, $from } = st.selection; const m = schema.marks.highlight; return empty ? !!m.isInSet(st.storedMarks || $from.marks()) : st.doc.rangeHasMark(from, to, m); };
   const applyHighlight = (pen) => {
     hlPen = pen;
-    try { localStorage.setItem('lutefisk.hlPen', JSON.stringify(pen)); } catch { /* ignore */ }
+    try { localStorage.setItem('mybookeditor.hlPen', JSON.stringify(pen)); } catch { /* ignore */ }
     drawHlBtn();
     const { state } = view;
     const { from, to, empty } = state.selection;
@@ -2303,6 +2312,7 @@ export function createEditor(mount, ctx) {
       { label: 'Citation…', icon: 'cite', hint: `${IS_MAC ? '⌥⌘' : 'Ctrl+Alt+'}C`, onClick: () => citeCmd() },
       { label: 'Footnote', icon: 'footnote', hint: `${IS_MAC ? '⌥⌘' : 'Ctrl+Alt+'}F`, onClick: () => footnoteCmd() },
       { label: 'Checkbox', icon: 'checklist', hint: '[ ]', onClick: () => insertBox() },
+      ...(ctx.dateText ? [{ label: 'Today’s Date', icon: 'calendar', hint: IS_MAC ? '⇧⌘D' : 'Ctrl+Shift+D', onClick: () => dateCmd() }] : []),
       '-',
       { label: 'New Line', icon: 'newline', hint: IS_MAC ? '⇧↵' : 'Shift+Enter', onClick: run(insertLineBreak) },
       { label: 'Horizontal Line', icon: 'hline', onClick: run(insertHorizontalLine) },
@@ -2312,7 +2322,7 @@ export function createEditor(mount, ctx) {
       ...(ctx.review?.on?.() ? ['-', { label: 'Proofreader’s Marks', icon: 'proof', subWidth: 240, submenu: () => reviewMenuItems() }] : []),
     ];
   }
-  const insertMenu = menuBtn('plus', 'Insert — link, image, list, table, code, formula, symbol, drawing, citation, footnote, checkbox, line, break or proofreader’s mark', insertItems, (s) => isInTable(s) || s.selection.$from.parent.type === schema.nodes.code_block || markActive(s, schema.marks.link) || inAncestor(s, schema.nodes.bullet_list) || inAncestor(s, schema.nodes.ordered_list));
+  const insertMenu = menuBtn('plus', 'Insert — link, image, list, table, code, formula, symbol, drawing, citation, footnote, checkbox, today’s date, line, break or proofreader’s mark', insertItems, (s) => isInTable(s) || s.selection.$from.parent.type === schema.nodes.code_block || markActive(s, schema.marks.link) || inAncestor(s, schema.nodes.bullet_list) || inAncestor(s, schema.nodes.ordered_list));
 
   // One tidy row (it wraps by group when the editor is narrow):
   // history · style · character formatting · color · paragraph · insert · lines.

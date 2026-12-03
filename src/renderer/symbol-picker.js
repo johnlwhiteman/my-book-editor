@@ -3,7 +3,7 @@
 import { h, icon } from './ui.js';
 import { UNICODE_SYMBOLS, ALL_UNICODE_SYMBOLS, codeOf } from '../shared/unicode-symbols.js';
 
-const RECENT_KEY = 'lutefisk.recentSymbols';
+const RECENT_KEY = 'mybookeditor.recentSymbols';
 const recents = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; } };
 const remember = (ch) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([ch, ...recents().filter((c) => c !== ch)].slice(0, 32))); } catch { /* ignore */ } };
 const nameOf = new Map(ALL_UNICODE_SYMBOLS.map((s) => [s.ch, s.name]));

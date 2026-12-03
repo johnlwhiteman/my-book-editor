@@ -30,7 +30,7 @@ function avatarPopover(anchor, c, onChange) {
     if (!f) return;
     try {
       const { bytes, small } = await squareAvatar(f);
-      const rel = await window.lutefisk.writeImage({ name: `avatar-${(c.name || 'character').toLowerCase()}`, data: bytes });
+      const rel = await window.myBookEditor.writeImage({ name: `avatar-${(c.name || 'character').toLowerCase()}`, data: bytes });
       pick(rel);
       if (small) toast(`That picture is smaller than ${AVATAR_PX} × ${AVATAR_PX} px, so it may look soft`, 'info', 3500);
     } catch (err) { toast(String(err.message || err), 'error'); }
@@ -106,7 +106,7 @@ export function openCharacters(ctx, sheet, { select } = {}) {
     detail.replaceChildren(h('div', { class: 'ch-empty' },
       h('div', { class: 'ch-empty-ic' }, icon('people', 34)),
       h('h3', {}, 'Build your cast'),
-      h('p', {}, `Give each character a name, a role and whatever details you need — age, goals, flaws, backstory. Lutefisk Book Editor finds them in your ${'manuscript'} and shows every ${unitWord} they appear in.`),
+      h('p', {}, `Give each character a name, a role and whatever details you need — age, goals, flaws, backstory. My Book Editor finds them in your ${'manuscript'} and shows every ${unitWord} they appear in.`),
       h('button', { class: 'btn primary', onclick: () => add() }, icon('plus', 14), 'New Character'),
       sugg.length ? h('div', { class: 'ch-sugg' }, h('small', { class: 'hint' }, 'Names that come up often in your manuscript:'),
         h('div', { class: 'ch-chips' }, sugg.map((n, i) => h('button', { class: 'ch-chip add', title: `Add ${n} to your cast`, onclick: () => add(n) }, avatar({ name: n, color: CHARACTER_COLORS[(list.length + i) % CHARACTER_COLORS.length] }, 20), n, icon('plus', 12))))) : null));

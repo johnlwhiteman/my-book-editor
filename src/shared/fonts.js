@@ -1,4 +1,4 @@
-// Fonts available in Lutefisk. Bundled fonts are SIL Open Font License fonts
+// Fonts available in My Book Editor. Bundled fonts are SIL Open Font License fonts
 // shipped inside the app (no web font CDN is ever contacted). "System" fonts
 // are the reading fonts built into popular devices; they are used when present
 // on this computer and otherwise fall back to the closest bundled face.

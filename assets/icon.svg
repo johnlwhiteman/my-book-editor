@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Lutefisk app icon: a pale, translucent fish bearing a capital L drawn as a fishing hook,
+  <!-- My Book Editor app icon (kept from its Lutefisk days): a pale, translucent lutefisk bearing a capital L drawn as a fishing hook,
        with a pen-nib tail, on a deep fjord-blue tile. -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -45,7 +45,7 @@
     <!-- eye -->
     <circle cx="246" cy="482" r="26" fill="#13324f"/>
     <circle cx="255" cy="473" r="8" fill="#ffffff"/>
-    <!-- the Lutefisk "L", drawn as a fishing hook: eye, shank, bend, point and barb -->
+    <!-- the "L", drawn as a fishing hook: eye, shank, bend, point and barb -->
     <g fill="none" stroke="#2b5a86" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="468" cy="372" r="22" stroke-width="16"/>
       <path d="M468 394 V 586 Q 468 642 524 642 H 572 Q 618 642 626 596" stroke-width="38"/>

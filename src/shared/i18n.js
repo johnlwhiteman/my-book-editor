@@ -1,4 +1,4 @@
-// Interface languages: the words on Lutefisk's menus, buttons and labels — never
+// Interface languages: the words on My Book Editor's menus, buttons and labels — never
 // the words of your book. Strings are looked up by their American English text
 // (scripts/locales.tsv → locales.js). Anything not translated yet stays in
 // English, so a partial language still works.

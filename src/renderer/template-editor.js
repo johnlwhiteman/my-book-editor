@@ -26,7 +26,7 @@ export function bookSample(app, { paras = 3, chars = 420 } = {}) {
   return { title: sec.displayTitle || sec.title || app.book.title || 'Chapter', subtitle: sec.subtitle || '', paras: blocks.slice(0, paras).map((p, i) => clip(p, i ? Math.round(chars / 2) : chars)), after: blocks[paras] ? clip(blocks[paras], 160) : '' };
 }
 
-const LIB_KEY = 'lutefisk.myTemplates';
+const LIB_KEY = 'mybookeditor.myTemplates';
 export const myTemplates = () => { try { return JSON.parse(localStorage.getItem(LIB_KEY) || '[]').map((t) => sanitizeTemplate(t)); } catch { return []; } };
 const saveLibrary = (list) => { try { localStorage.setItem(LIB_KEY, JSON.stringify(list)); } catch { /* ignore */ } };
 
@@ -56,9 +56,9 @@ export function openTemplateEditor(app, base, { onSaved, current = false, fresh 
   const sample = bookSample(app); // your own words when the book has any
   // Example text by default; Live shows your own (the same switch as the template gallery).
   let live = false;
-  try { live = localStorage.getItem('lutefisk.tplLive') === '1' && !!sample; } catch { /* ignore */ }
+  try { live = localStorage.getItem('mybookeditor.tplLive') === '1' && !!sample; } catch { /* ignore */ }
   const liveSw = h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: live, disabled: !sample, 'aria-label': 'Live — show my text' });
-  liveSw.addEventListener('change', () => { live = liveSw.checked; if (app.setTemplateLive) app.setTemplateLive(live); else { try { localStorage.setItem('lutefisk.tplLive', live ? '1' : '0'); } catch { /* ignore */ } } draw(); });
+  liveSw.addEventListener('change', () => { live = liveSw.checked; if (app.setTemplateLive) app.setTemplateLive(live); else { try { localStorage.setItem('mybookeditor.tplLive', live ? '1' : '0'); } catch { /* ignore */ } } draw(); });
   const liveRow = h('label', { class: 'tpl-live td-live', title: sample ? 'Live — preview the design with your own chapter instead of the example text' : 'Live needs some text in your book first' }, liveSw, h('span', {}, 'Live — show my text'));
   const draw = () => {
     style.textContent = `${baseCss('.tpl-designer', 'device')}\n${templateCss(t, '.tpl-designer', { ctx: 'device', dropCaps: true, color: true })}`;
@@ -118,14 +118,14 @@ export function openTemplateEditor(app, base, { onSaved, current = false, fresh 
     if (file.size > 8 * 1024 * 1024) { toast('That picture is too large (8 MB at most)', 'error'); return; }
     try {
       const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Couldn’t read the file')); r.readAsDataURL(file); });
-      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Not an image Lutefisk Book Editor can read')); i.src = url; });
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Not an image My Book Editor can read')); i.src = url; });
       const k = Math.min(1, 800 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round((img.naturalWidth || 300) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 100) * k));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       const png = c.toDataURL('image/png');
       const bytes = Uint8Array.from(atob(png.split(',')[1]), (ch) => ch.charCodeAt(0));
-      t.ornamentImg = await window.lutefisk.writeImage({ name: `ornament-${(t.name || 'template').toLowerCase()}`, data: bytes });
+      t.ornamentImg = await window.myBookEditor.writeImage({ name: `ornament-${(t.name || 'template').toLowerCase()}`, data: bytes });
       t.ornamentData = png;
       drawPic(); draw();
     } catch (err) { toast(String(err.message || err), 'error'); }

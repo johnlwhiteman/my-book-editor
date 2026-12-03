@@ -11,7 +11,7 @@ const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
 const n0 = (n) => Math.round(n).toLocaleString();
-const B = () => window.lutefisk;
+const B = () => window.myBookEditor;
 
 const isoDay = (t) => dayKey(t);
 /** The writer's author presets (Settings), or the starting set. */
@@ -57,7 +57,7 @@ export function createGoals(app) {
      The clock runs while you write and stops after 90 s without an edit. */
   const IDLE = 90000;
   let sess = null;
-  const sessKey = () => `lutefisk.sessions.${app.book?.uuid || 'none'}`;
+  const sessKey = () => `mybookeditor.sessions.${app.book?.uuid || 'none'}`;
   function sessionLog() { try { return JSON.parse(localStorage.getItem(sessKey()) || '[]'); } catch { return []; } }
   function archiveSession() {
     if (!sess || !app.book) return;
@@ -82,7 +82,7 @@ export function createGoals(app) {
 
   /* ---- stopwatch: started and stopped by hand. Its time is logged per day.
      State is kept per book on this computer so it survives a restart (stopped). */
-  const swKey = () => `lutefisk.stopwatch.${app.book?.uuid || 'none'}`;
+  const swKey = () => `mybookeditor.stopwatch.${app.book?.uuid || 'none'}`;
   // The stopwatch starts from zero each time the app starts, and by itself when a book opens.
   // Within one run, going back to a book carries on from that book's time (zero on a new day).
   // The day's writing time is still logged for goals and Insights either way.

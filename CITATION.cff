@@ -1,10 +1,10 @@
-# How to cite Lutefisk Book Editor. GitHub reads this file and shows a
+# How to cite My Book Editor. GitHub reads this file and shows a
 # "Cite this repository" button (APA and BibTeX) on the repository page.
 # Spec: https://citation-file-format.github.io/
 cff-version: 1.2.0
-message: "If you use Lutefisk Book Editor in your work, please cite it as below."
+message: "If you use My Book Editor in your work, please cite it as below."
 type: software
-title: "Lutefisk Book Editor"
+title: "My Book Editor"
 abstract: >-
   A local-first book writing and formatting studio with live device and print
   previews. Write, design and export books (EPUB, PDF, Word, RTF, MOBI,

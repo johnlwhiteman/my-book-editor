@@ -99,7 +99,7 @@ function drawStroke(c, s, si) {
  */
 export function openDrawingEditor(existing = null) {
   return new Promise((resolve) => {
-    let data = existing?.json ? JSON.parse(existing.json) : { kind: 'lutefisk-drawing', version: 1, width: 1200, height: 800, background: 'transparent', strokes: [] };
+    let data = existing?.json ? JSON.parse(existing.json) : { kind: 'mybookeditor-drawing', version: 1, width: 1200, height: 800, background: 'transparent', strokes: [] };
     const redo = [];
     const st = { tool: 'pen', color: '#111111', width: 6, opacity: 1, fill: false };
     const canvas = h('canvas', { class: 'dr-canvas' });
@@ -185,7 +185,7 @@ export function openDrawingEditor(existing = null) {
       const out = h('canvas', { width: data.width * 2, height: data.height * 2 });
       renderDrawing(out.getContext('2d'), data, 2);
       const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
-      const res = await window.lutefisk.writeDrawing({ rel: existing?.rel || null, pngRel: existing?.pngRel || null, json: JSON.stringify(data), png: new Uint8Array(await blob.arrayBuffer()) });
+      const res = await window.myBookEditor.writeDrawing({ rel: existing?.rel || null, pngRel: existing?.pngRel || null, json: JSON.stringify(data), png: new Uint8Array(await blob.arrayBuffer()) });
       close(res);
     }
     const onKey = (e) => {

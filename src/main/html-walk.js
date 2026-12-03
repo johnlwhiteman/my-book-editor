@@ -1,4 +1,4 @@
-// Minimal tokenizer for the well-formed HTML Lutefisk itself renders. Used by
+// Minimal tokenizer for the well-formed HTML My Book Editor itself renders. Used by
 // the RTF and MOBI exporters to turn the book HTML into other formats.
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };

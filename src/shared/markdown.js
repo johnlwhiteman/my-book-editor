@@ -1,4 +1,4 @@
-// Markdown dialect used by Lutefisk chapters.
+// Markdown dialect used by My Book Editor chapters.
 //
 //  * CommonMark + typographic quotes/dashes (raw HTML is disabled for safety)
 //  * ~~strikethrough~~
@@ -44,7 +44,7 @@ function citeRule(state, silent) {
 
 /**
  * Comments use CriticMarkup: {==commented text==}{>>#c-id<<}. The comment body
- * lives in lutefisk.yaml under comments[id]; the manuscript only marks the range.
+ * lives in book.yaml under comments[id]; the manuscript only marks the range.
  */
 export const COMMENT_RE = /\{==([\s\S]*?)==\}\{>>#(c-[A-Za-z0-9_-]{1,40})<<\}/g;
 export const stripComments = (src) => String(src || '').replace(COMMENT_RE, '$1');

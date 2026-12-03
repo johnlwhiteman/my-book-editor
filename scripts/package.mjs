@@ -1,4 +1,4 @@
-// Packages Lutefisk for macOS, Windows and Linux with @electron/packager and
+// Packages My Book Editor for macOS, Windows and Linux with @electron/packager and
 // hardens the Electron binary with fuses.
 //   node scripts/package.mjs                     → current platform/arch
 //   node scripts/package.mjs --platform=win32 --arch=x64
@@ -20,9 +20,9 @@ const paths = await packager({
   dir: '.',
   out: 'release',
   name: pkg.productName,
-  executableName: platform === 'linux' ? 'lutefisk-book-editor' : pkg.productName,
+  executableName: platform === 'linux' ? 'my-book-editor' : pkg.productName,
   appVersion: pkg.version,
-  appBundleId: 'app.lutefisk.desktop',
+  appBundleId: 'app.mybookeditor.desktop',
   appCategoryType: 'public.app-category.productivity',
   platform,
   arch,
@@ -32,8 +32,8 @@ const paths = await packager({
   // Everything the app needs is bundled into dist/, so ship nothing else.
   ignore: (p) => p !== '' && !keep.test(p),
   icon: existsSync(`build/icon.${platform === 'darwin' ? 'icns' : platform === 'win32' ? 'ico' : 'png'}`) ? 'build/icon' : undefined,
-  win32metadata: { CompanyName: 'Lutefisk Book Editor', FileDescription: 'Lutefisk Book Editor', ProductName: 'Lutefisk Book Editor' },
-  extendInfo: { NSHumanReadableCopyright: 'Lutefisk Book Editor' },
+  win32metadata: { CompanyName: 'My Book Editor', FileDescription: 'My Book Editor', ProductName: 'My Book Editor' },
+  extendInfo: { NSHumanReadableCopyright: 'My Book Editor' },
 });
 
 // Chromium's own interface languages: keep English and the app's interface languages (others fall back to
@@ -48,7 +48,7 @@ for (const out of paths) {
 
 for (const out of paths) {
   const exe = platform === 'darwin' ? join(out, `${pkg.productName}.app`)
-    : platform === 'win32' ? join(out, `${pkg.productName}.exe`) : join(out, 'lutefisk-book-editor');
+    : platform === 'win32' ? join(out, `${pkg.productName}.exe`) : join(out, 'my-book-editor');
   await flipFuses(exe, {
     version: FuseVersion.V1,
     resetAdHocDarwinSignature: platform === 'darwin' && arch === 'arm64',

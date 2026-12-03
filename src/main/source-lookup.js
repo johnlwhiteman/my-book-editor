@@ -1,4 +1,4 @@
-// Analyze: the one place Lutefisk goes online, and only when the writer presses Analyze on a
+// Analyze: the one place My Book Editor goes online, and only when the writer presses Analyze on a
 // source's link. It fetches that single address — or, for a DOI, asks doi.org for the
 // record — and reads the citation details the page publishes about itself. Nothing from the
 // book is sent: no cookies, no referrer, no text; just a plain request for the page.
@@ -8,7 +8,7 @@ import { fromCsl, doiFrom } from '../shared/citations.js';
 
 const TIMEOUT_MS = 12_000;
 const MAX_BYTES = 3 * 1024 * 1024;
-const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; Lutefisk Book Editor citation lookup)', 'Accept-Language': 'en' };
+const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; My Book Editor citation lookup)', 'Accept-Language': 'en' };
 
 /** Only plain web addresses, never anything on this computer's own network names. */
 function checkUrl(raw) {

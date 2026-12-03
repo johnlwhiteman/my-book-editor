@@ -100,6 +100,6 @@ contents[S('about-author').id] = 'Eliza Marrow grew up in a valley much like Mar
 mkdirSync(join(dir, 'chapters'), { recursive: true });
 mkdirSync(join(dir, 'assets'), { recursive: true });
 if (imgs) for (const f of ['cover.jpg', 'map.png', 'author.jpg']) if (existsSync(join(imgs, f))) copyFileSync(join(imgs, f), join(dir, 'assets', f));
-writeFileSync(join(dir, 'lutefisk.yaml'), serializeBook(book));
+writeFileSync(join(dir, 'book.yaml'), serializeBook(book));
 for (const s of book.sections) writeFileSync(join(dir, 'chapters', `${s.id}.md`), contents[s.id] ?? '');
 console.log('Sample book written to', dir);

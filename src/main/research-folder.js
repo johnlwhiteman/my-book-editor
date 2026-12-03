@@ -38,7 +38,7 @@ export async function listFiles(bookDir) {
   const out = [];
   for (const d of await fs.readdir(researchDir(bookDir), { withFileTypes: true }).catch(() => [])) {
     // Not listed: README.md (it's the notes), index cards, hidden files, and the book's own settings files
-    // (lutefisk.yaml / book.yaml and any other .yaml), which shouldn't be edited by hand.
+    // (book.yaml / lutefisk.yaml and any other .yaml), which shouldn't be edited by hand.
     if (!d.isFile() || d.name.startsWith('.') || d.name === 'README.md' || NOTE_RE.test(d.name) || d.name.endsWith('.tmp') || /\.ya?ml$/i.test(d.name)) continue;
     const st = await fs.stat(path.join(researchDir(bookDir), d.name)).catch(() => null);
     out.push({ name: d.name, size: st?.size || 0, image: /\.(png|jpe?g|gif|webp|svg)$/i.test(d.name) });

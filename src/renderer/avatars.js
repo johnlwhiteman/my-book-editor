@@ -62,7 +62,7 @@ export const AVATAR_PX = 256;
 export async function squareAvatar(file) {
   if (!file || file.size > 15 * 1024 * 1024) throw new Error('Choose a picture under 15 MB');
   const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Couldn’t read the file')); r.readAsDataURL(file); });
-  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Not a picture Lutefisk Book Editor can read')); i.src = url; });
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Not a picture My Book Editor can read')); i.src = url; });
   const w = img.naturalWidth || AVATAR_PX, hgt = img.naturalHeight || AVATAR_PX, side = Math.min(w, hgt);
   const c = document.createElement('canvas');
   c.width = c.height = AVATAR_PX;

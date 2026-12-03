@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:ca8b89ad-60fe-4439-a430-b2022ef9e293",
+  "serialNumber": "urn:uuid:311c24e9-50ff-4eb4-bbf6-5bfc69230845",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-27T05:27:02.231Z",
+    "timestamp": "2026-12-02T14:25:34.889Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -19,13 +19,13 @@
       }
     ],
     "component": {
-      "bom-ref": "lutefisk-book-editor@1.0.0",
+      "bom-ref": "my-book-editor@1.0.0",
       "type": "application",
-      "name": "lutefisk-book-editor",
+      "name": "repo",
       "version": "1.0.0",
       "scope": "required",
       "description": "Local-first book writing and formatting studio with live device previews.",
-      "purl": "pkg:npm/lutefisk-book-editor@1.0.0",
+      "purl": "pkg:npm/my-book-editor@1.0.0",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -61,13 +61,13 @@
   },
   "components": [
     {
-      "bom-ref": "@electron-internal/extract-zip@1.0.8",
+      "bom-ref": "@electron-internal/extract-zip@1.0.11",
       "type": "library",
       "name": "@electron-internal/extract-zip",
-      "version": "1.0.8",
+      "version": "1.0.11",
       "scope": "optional",
       "description": "Fast, safe, native zip extraction for Node.js. Drop-in replacement for extract-zip.",
-      "purl": "pkg:npm/%40electron-internal/extract-zip@1.0.8",
+      "purl": "pkg:npm/%40electron-internal/extract-zip@1.0.11",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -81,7 +81,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@electron-internal/extract-zip/-/extract-zip-1.0.8.tgz"
+          "url": "https://registry.npmjs.org/@electron-internal/extract-zip/-/extract-zip-1.0.11.tgz"
         },
         {
           "type": "vcs",
@@ -99,7 +99,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "f226a378b15bccdc0cd26dc0b106526606111168250089b21afbc5496537e0580c5bcb079737708fd40abeff5d80dee330fe7dd4415417fb0b382dc997d6088d"
+          "content": "0899c4004a6084e576f5c0424022d4a6d64ec16e2db7316e4af1ac447c126db49bd370bf9a8e5cae6b7c4377694b5002d8bfcab584b723547e0d2007694cd98c"
         }
       ],
       "licenses": [
@@ -111,13 +111,13 @@
       ]
     },
     {
-      "bom-ref": "@electron/asar@4.3.1",
+      "bom-ref": "@electron/asar@4.3.4",
       "type": "library",
       "name": "@electron/asar",
-      "version": "4.3.1",
+      "version": "4.3.4",
       "scope": "optional",
       "description": "Creating Electron app packages",
-      "purl": "pkg:npm/%40electron/asar@4.3.1",
+      "purl": "pkg:npm/%40electron/asar@4.3.4",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -131,7 +131,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@electron/asar/-/asar-4.3.1.tgz"
+          "url": "https://registry.npmjs.org/@electron/asar/-/asar-4.3.4.tgz"
         },
         {
           "type": "vcs",
@@ -149,7 +149,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "ea923ae33fed31206451364b405621b3662207b7d2f6c280ea0cbbff69c7d49bbb186c13df650fb23e0cc6cc2ce4d326b51e82d3361d5d5c4453fac6a8944224"
+          "content": "c0ca815b9f6b9571649d58b6f64a19a29bca9470443b2da6e3c9076a08ce195fa843caf13231e63ef7dd4556f427ee63e9e447b285345a8b5a04d09a7a954b20"
         }
       ],
       "licenses": [
@@ -365,14 +365,14 @@
       ]
     },
     {
-      "bom-ref": "@electron/packager@20.3.0",
+      "bom-ref": "@electron/packager@20.3.1",
       "type": "library",
       "name": "@electron/packager",
-      "version": "20.3.0",
+      "version": "20.3.1",
       "scope": "optional",
       "author": "Mark Lee",
       "description": "Customize and package your Electron app with OS-specific bundles (.app, .exe, etc.) via JS or CLI",
-      "purl": "pkg:npm/%40electron/packager@20.3.0",
+      "purl": "pkg:npm/%40electron/packager@20.3.1",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -386,7 +386,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@electron/packager/-/packager-20.3.0.tgz"
+          "url": "https://registry.npmjs.org/@electron/packager/-/packager-20.3.1.tgz"
         },
         {
           "type": "vcs",
@@ -404,7 +404,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "dccbe0260cba609e6d8b4a061812ab58a758c294daa11ae1ada9cc0e01d243a8b9b79eb2655f48443ca85d3baa069f7b2e22aa9d978031edb04dc17ff7e7cfe6"
+          "content": "0988387e7c7d18f98dcecd4457b3676fae80839f02558465206613138865b8c5000aeafb84d6792410e1d4fe7d1d8036ec25107ce9dc2e53760e6fdf0d94696f"
         }
       ],
       "licenses": [
@@ -2020,151 +2020,13 @@
       ]
     },
     {
-      "bom-ref": "@types/linkify-it@5.0.0",
-      "type": "library",
-      "name": "@types/linkify-it",
-      "version": "5.0.0",
-      "scope": "required",
-      "description": "TypeScript definitions for linkify-it",
-      "purl": "pkg:npm/%40types/linkify-it@5.0.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/@types/linkify-it"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz"
-        },
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/DefinitelyTyped/DefinitelyTyped.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/linkify-it"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/issues"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "b150c0e7ccc0c3879601f7ca39a407e7fe63dd779acae9330e4f9ec12b27bf7a78c891191c20b330389933c7b4394ad1be6a4667ce637f8c831e41ec80136bf5"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "@types/markdown-it@14.2.0",
-      "type": "library",
-      "name": "@types/markdown-it",
-      "version": "14.2.0",
-      "scope": "required",
-      "description": "TypeScript definitions for markdown-it",
-      "purl": "pkg:npm/%40types/markdown-it@14.2.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/@types/markdown-it"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.2.0.tgz"
-        },
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/DefinitelyTyped/DefinitelyTyped.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/markdown-it"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/issues"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "368436c8694b5a3e30a7132cf9362644a937b610eb43deda82beec16a7cbb0096fa12f12350b93ae539b845a86f62ba0753b60384f63a49e8534ce191ac6b9c5"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "@types/mdurl@2.0.0",
-      "type": "library",
-      "name": "@types/mdurl",
-      "version": "2.0.0",
-      "scope": "required",
-      "description": "TypeScript definitions for mdurl",
-      "purl": "pkg:npm/%40types/mdurl@2.0.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/@types/mdurl"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz"
-        },
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/DefinitelyTyped/DefinitelyTyped.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mdurl"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/issues"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "4467608d05196dae69e90105015c763866fcad00cbfdc3d11bb1a279d47331c275b589d400d0677236d20753511b06ef8dc3de8a4440073da7b21c8f9356e15a"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "@types/node@26.6.6",
+      "bom-ref": "@types/node@26.6.11",
       "type": "library",
       "name": "@types/node",
-      "version": "26.6.6",
+      "version": "26.6.11",
       "scope": "required",
       "description": "TypeScript definitions for node",
-      "purl": "pkg:npm/%40types/node@26.6.6",
+      "purl": "pkg:npm/%40types/node@26.6.11",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -2174,7 +2036,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@types/node/-/node-26.6.6.tgz"
+          "url": "https://registry.npmjs.org/@types/node/-/node-26.6.11.tgz"
         },
         {
           "type": "vcs",
@@ -2192,7 +2054,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "333423fbc2b1dd7238d0e994004e90a21e7c64c36cb4d34cc27da77dddea5ac7deee70cd4aa24dcdeb389e3873e801f0ad21ce7df48bc1753ac9be3be10e1aa2"
+          "content": "b94c90d972c4cfe117877e25992dc684aae4aa7ffc154eca522291a64df8ec0b766e69cc556b2ce39cb3f1be051bfb54b66575b55ffe4d59084c8b4f44ec9e79"
         }
       ],
       "licenses": [
@@ -2447,13 +2309,13 @@
       ]
     },
     {
-      "bom-ref": "brace-expansion@5.0.12",
+      "bom-ref": "brace-expansion@5.1.2",
       "type": "library",
       "name": "brace-expansion",
-      "version": "5.0.12",
+      "version": "5.1.2",
       "scope": "optional",
       "description": "Brace expansion as known from sh/bash",
-      "purl": "pkg:npm/brace-expansion@5.0.12",
+      "purl": "pkg:npm/brace-expansion@5.1.2",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -2467,7 +2329,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz"
+          "url": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.2.tgz"
         },
         {
           "type": "vcs",
@@ -2485,7 +2347,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "628bd0debce168b308ac38cd0cc90d4b4d6d79af77aa11211b9c72f1febe47497e770dca8bee6c0a822823de368ae2d94c75a881692d830543854d3d88d12299"
+          "content": "10b858dc911eac805b8605beae1d3ff2096464068caa7d71dc102fa77c9350b4841a8ccc2bfe4f4fa59374182c76f26ac309afecc01034ec9d7d86ef2b55607f"
         }
       ],
       "licenses": [
@@ -2548,14 +2410,14 @@
       ]
     },
     {
-      "bom-ref": "cross-spawn@7.0.6",
+      "bom-ref": "cross-spawn@7.1.2",
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "scope": "optional",
       "author": "André Cruz",
       "description": "Cross platform child_process#spawn and child_process#spawnSync",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "purl": "pkg:npm/cross-spawn@7.1.2",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -2569,7 +2431,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz"
+          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz"
         },
         {
           "type": "vcs",
@@ -2587,7 +2449,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b95d903963f69d6ceccb668ca7c69189b862f5d9731791e0879487681f4e893184c834e2249cb1d2ecb9d505ddc966ed00736e6b85c9cd429c6b73b3294777bc"
+          "content": "f013cadabfac2960bcb038a74702f0ac532ada55d3041c33618101f4b882ce77ccbab3a2e053af41f96add738b186f873dd3125697be93fb3debe02d0c43a03e"
         }
       ],
       "licenses": [
@@ -2650,14 +2512,14 @@
       ]
     },
     {
-      "bom-ref": "docx@9.15.3",
+      "bom-ref": "docx@9.16.2",
       "type": "library",
       "name": "docx",
-      "version": "9.15.3",
+      "version": "9.16.2",
       "scope": "required",
       "author": "Dolan Miu",
       "description": "Easily generate .docx files with JS/TS with a nice declarative API. Works for Node and on the Browser.",
-      "purl": "pkg:npm/docx@9.15.3",
+      "purl": "pkg:npm/docx@9.16.2",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -2667,7 +2529,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/docx/-/docx-9.15.3.tgz"
+          "url": "https://registry.npmjs.org/docx/-/docx-9.16.2.tgz"
         },
         {
           "type": "vcs",
@@ -2685,7 +2547,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "dc59d4e8ae5cbaf1971009f6e3286f3f799fad9d46f24f7e847f294950d8b0c47e98699f2bfb74351e40c28310a1d9da6b1891b767be4af7247df7097bf36f4d"
+          "content": "7c07d2c07c6e64c69de1fddcf00e7c9804d922ff525786e6dab0c1a051ef51a19d793d3a4af2692d8d10f9e240bc23429c821242bd479aeef8d32f375896bbef"
         }
       ],
       "licenses": [
@@ -2697,14 +2559,14 @@
       ]
     },
     {
-      "bom-ref": "dompurify@3.4.17",
+      "bom-ref": "dompurify@3.5.1",
       "type": "library",
       "name": "dompurify",
-      "version": "3.4.17",
+      "version": "3.5.1",
       "scope": "required",
       "author": "Dr.-Ing. Mario Heiderich, Cure53",
       "description": "DOMPurify is a DOM-only, super-fast, uber-tolerant XSS sanitizer for HTML, MathML and SVG. It runs as JavaScript and works in all modern browsers, as well as in Node.js (via jsdom). DOMPurify is written by security people who have vast background in web attacks and XSS. Fear not.",
-      "purl": "pkg:npm/dompurify@3.4.17",
+      "purl": "pkg:npm/dompurify@3.5.1",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -2714,7 +2576,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz"
+          "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz"
         },
         {
           "type": "vcs",
@@ -2732,7 +2594,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "07fa52958547439f24a88483ff20e3b89d727f3237e26d60178940a1dd9bc1246188de0ae429771fc01fee1a81d8f9932fdd75b5d12e7679d79f9167851a33d3"
+          "content": "f5f45333440985a483cd1db2e189b9f405b7277c2f348b10ac54260e2942b04c4403f0da92cdade545e1ef9b44dfc3c1eeff12dbfdfe24fd544fcf59a3d62f12"
         }
       ],
       "licenses": [
@@ -2742,14 +2604,14 @@
       ]
     },
     {
-      "bom-ref": "electron@45.2.3",
+      "bom-ref": "electron@45.6.0",
       "type": "library",
       "name": "electron",
-      "version": "45.2.3",
+      "version": "45.6.0",
       "scope": "optional",
       "author": "Electron Community",
       "description": "Build cross platform desktop apps with JavaScript, HTML, and CSS",
-      "purl": "pkg:npm/electron@45.2.3",
+      "purl": "pkg:npm/electron@45.6.0",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -2763,7 +2625,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/electron/-/electron-45.2.3.tgz"
+          "url": "https://registry.npmjs.org/electron/-/electron-45.6.0.tgz"
         },
         {
           "type": "vcs",
@@ -2781,7 +2643,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "56eaf3bb950e0399d3193e0ba88c170f5e90146ace65d897c45fb550fe0a36c00ea3f62d0dc4f7feed2384fe164b0349d222eb2c38bce61cc12746ab9c60e1cb"
+          "content": "55d60889e29af189bfc47e4f49ac60b942d6c35500f0c23dfc424ede1ec7fc991430d2803e11e87848f813fa8495e7b10c1003a3284b72fa49fca29d6742c106"
         }
       ],
       "licenses": [
@@ -2793,13 +2655,13 @@
       ]
     },
     {
-      "bom-ref": "@types/node@24.19.2",
+      "bom-ref": "@types/node@24.19.4",
       "type": "library",
       "name": "@types/node",
-      "version": "24.19.2",
+      "version": "24.19.4",
       "scope": "optional",
       "description": "TypeScript definitions for node",
-      "purl": "pkg:npm/%40types/node@24.19.2",
+      "purl": "pkg:npm/%40types/node@24.19.4",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -2813,7 +2675,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@types/node/-/node-24.19.2.tgz"
+          "url": "https://registry.npmjs.org/@types/node/-/node-24.19.4.tgz"
         },
         {
           "type": "vcs",
@@ -2831,7 +2693,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "f77778f700962640b237ceccc4ba4d37a2973c2c05c3b6d5520efd986515d4e4b8d09196c150abf27eb50d7092ab3ec257afd57cf91bef179ceee3f633e40759"
+          "content": "b34e2876547792c26b2eeed02e2fa975d9162c3d119926dc3fd2ae5a7dbfa3340a029fd8830042ffac7d9098fcc80cd99c63dfc5e3e6ef39bb9f2b153c245a83"
         }
       ],
       "licenses": [
@@ -3343,14 +3205,14 @@
       ]
     },
     {
-      "bom-ref": "glob@14.0.4",
+      "bom-ref": "glob@14.0.7",
       "type": "library",
       "name": "glob",
-      "version": "14.0.4",
+      "version": "14.0.7",
       "scope": "optional",
       "author": "Isaac Z. Schlueter",
       "description": "the most correct and second fastest glob implementation in JavaScript",
-      "purl": "pkg:npm/glob@14.0.4",
+      "purl": "pkg:npm/glob@14.0.7",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -3364,7 +3226,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/glob/-/glob-14.0.4.tgz"
+          "url": "https://registry.npmjs.org/glob/-/glob-14.0.7.tgz"
         },
         {
           "type": "vcs",
@@ -3382,7 +3244,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "98c8b034aa096781c0211549c68b4ee8bb0d451780df4810c0ff44dbfa7de2d7cbbfe8f28023692838e18522fa38b63a2c4dfbd44666e4401fed1a58b94aa5b3"
+          "content": "a1bf0fd156f212370b1b6c9c3589b3621663eb992470de5beedb799a81a14eadeb917b6e53c301fa2d062333ed2e7487545d8390ae0cfa7411a230efb0e19527"
         }
       ],
       "licenses": [
@@ -3394,13 +3256,13 @@
       ]
     },
     {
-      "bom-ref": "graceful-fs@4.2.11",
+      "bom-ref": "graceful-fs@4.2.12",
       "type": "library",
       "name": "graceful-fs",
-      "version": "4.2.11",
+      "version": "4.2.12",
       "scope": "optional",
       "description": "A drop-in replacement for fs, making various improvements.",
-      "purl": "pkg:npm/graceful-fs@4.2.11",
+      "purl": "pkg:npm/graceful-fs@4.2.12",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -3414,7 +3276,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.11.tgz"
+          "url": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.12.tgz"
         },
         {
           "type": "vcs",
@@ -3432,13 +3294,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "45b279fe398570d342703579a3d7939c12c9fc7b33595d0fef76dcf857f89d2feb263f98692e881b288e2f45680585fe9755ab97793ade1fcaac7fa7849d17bd"
+          "content": "8aec86176138a1a7d07cfb11ac6db0b58d882eea4c86fb5dae1cebc41fb455c8ec3e948fb6da5f61d8e71851ac4e2e4c6891632358ce2873d0e944db4e3f5303"
         }
       ],
       "licenses": [
         {
           "license": {
-            "id": "ISC"
+            "id": "BlueOak-1.0.0"
           }
         }
       ]
@@ -3736,14 +3598,14 @@
       ]
     },
     {
-      "bom-ref": "lru-cache@11.5.3",
+      "bom-ref": "lru-cache@11.5.4",
       "type": "library",
       "name": "lru-cache",
-      "version": "11.5.3",
+      "version": "11.5.4",
       "scope": "optional",
       "author": "Isaac Z. Schlueter",
       "description": "A cache object that deletes the least-recently-used items.",
-      "purl": "pkg:npm/lru-cache@11.5.3",
+      "purl": "pkg:npm/lru-cache@11.5.4",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -3757,7 +3619,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.3.tgz"
+          "url": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.4.tgz"
         },
         {
           "type": "vcs",
@@ -3775,7 +3637,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "53837c160ce65b173c935547f0aafa950835f14ec58ef6f2eb05c75515ff659ec8c166d1320ad16cfd16adbe6ae4d5629ebca9e1241a9a91ca76fb5e708b7152"
+          "content": "07c9c90938bc26e49a0c1834b4176722657a8f93b60976aa29f763db86530856f28af37c299d99f912f76878f02407cbbad0fd70d9ce6c6e122205b880cb9f8b"
         }
       ],
       "licenses": [
@@ -3879,14 +3741,14 @@
       ]
     },
     {
-      "bom-ref": "minimatch@11.0.5",
+      "bom-ref": "minimatch@11.0.10",
       "type": "library",
       "name": "minimatch",
-      "version": "11.0.5",
+      "version": "11.0.10",
       "scope": "optional",
       "author": "Isaac Z. Schlueter",
       "description": "a glob matcher in javascript",
-      "purl": "pkg:npm/minimatch@11.0.5",
+      "purl": "pkg:npm/minimatch@11.0.10",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -3900,7 +3762,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.5.tgz"
+          "url": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz"
         },
         {
           "type": "vcs",
@@ -3918,7 +3780,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b273e5569a4571859f2cb1501a10f153205c1cdb4c9569a7de3b63ee911a3be0cff29a8bd08bc0cd784c6269f5cfd01236d826c0b05d17149fe2d31407439328"
+          "content": "2f7fdc8e143913a95fb74542a7fda63b721cef8467bad2b2debcfb886c29ffac3584a70edbada0dab6df69c172c3a7818a0e4e748d27bb93e9b80d3f590b3d4f"
         }
       ],
       "licenses": [
@@ -4176,14 +4038,14 @@
       ]
     },
     {
-      "bom-ref": "path-scurry@3.0.0",
+      "bom-ref": "path-scurry@3.0.3",
       "type": "library",
       "name": "path-scurry",
-      "version": "3.0.0",
+      "version": "3.0.3",
       "scope": "optional",
       "author": "Isaac Z. Schlueter",
       "description": "walk paths fast and efficiently",
-      "purl": "pkg:npm/path-scurry@3.0.0",
+      "purl": "pkg:npm/path-scurry@3.0.3",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -4197,7 +4059,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.0.tgz"
+          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz"
         },
         {
           "type": "vcs",
@@ -4215,7 +4077,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "d694db42a1f5c08c0c8bf7a5790e657854d30a4cc5b0f7205cd8f0380f181865bf5b8fe41d3dddb2c13b67a347fb3baa34b3b3381d2e683eb5ca5edc01c56182"
+          "content": "21eddcdc5fbb5893940abd2bf15f2e12e9d8e528f83c6143a0166f170ec998726cffe1f91992be1ac20cf2d1cc719cbb736ed98fe53534e715cea942eed049a6"
         }
       ],
       "licenses": [
@@ -4603,13 +4465,13 @@
       ]
     },
     {
-      "bom-ref": "prosemirror-history@1.5.1",
+      "bom-ref": "prosemirror-history@1.5.2",
       "type": "library",
       "name": "prosemirror-history",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "scope": "required",
       "description": "Undo history for ProseMirror",
-      "purl": "pkg:npm/prosemirror-history@1.5.1",
+      "purl": "pkg:npm/prosemirror-history@1.5.2",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -4619,7 +4481,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/prosemirror-history/-/prosemirror-history-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/prosemirror-history/-/prosemirror-history-1.5.2.tgz"
         },
         {
           "type": "vcs",
@@ -4629,7 +4491,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a279709ea2af82d160eacad93a60ce021940cb51481d0a4e131391c9b5f44be0ef25ea44e6d3c02eb07d8867adff6b2aaaaade9529c1d743a888e26a02fbb60c"
+          "content": "fd5088f4e50f4faf4fcf3a0a98b27ac4b4e43025e6a6dfccebfb4e95cb51e438d20229e7898823930e80a3f39b9aafdfe661b972c4d08ba6bd0168701552d234"
         }
       ],
       "licenses": [
@@ -4641,13 +4503,13 @@
       ]
     },
     {
-      "bom-ref": "prosemirror-inputrules@1.5.1",
+      "bom-ref": "prosemirror-inputrules@1.7.0",
       "type": "library",
       "name": "prosemirror-inputrules",
-      "version": "1.5.1",
+      "version": "1.7.0",
       "scope": "required",
       "description": "Automatic transforms on text input for ProseMirror",
-      "purl": "pkg:npm/prosemirror-inputrules@1.5.1",
+      "purl": "pkg:npm/prosemirror-inputrules@1.7.0",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -4657,25 +4519,17 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/prosemirror-inputrules/-/prosemirror-inputrules-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/prosemirror-inputrules/-/prosemirror-inputrules-1.7.0.tgz"
         },
         {
           "type": "vcs",
-          "url": "git://github.com/prosemirror/prosemirror-inputrules.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/prosemirror/prosemirror-inputrules#readme"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/prosemirror/prosemirror-inputrules/issues"
+          "url": "git+https://code.haverbeke.berlin/prosemirror/prosemirror-inputrules.git"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "ef08f8b8c8ca69758043508383137336d47d025b2ec331df7451f5ca01070362871760ce11a5e5d4225f34f00a0a0f6a344878aee9bdef940b6828903f263a17"
+          "content": "f28b1b8a3a930fd06d1566ed59bac9e3bcefc30882e3ff98f7ddd5cc22916233f0de32be0a2c6f46516eed4813ea6131a8f9eed7658e87e205f65ebddb5bea84"
         }
       ],
       "licenses": [
@@ -4733,13 +4587,13 @@
       ]
     },
     {
-      "bom-ref": "prosemirror-markdown@1.13.9",
+      "bom-ref": "prosemirror-markdown@1.14.0",
       "type": "library",
       "name": "prosemirror-markdown",
-      "version": "1.13.9",
+      "version": "1.14.0",
       "scope": "required",
       "description": "ProseMirror Markdown integration",
-      "purl": "pkg:npm/prosemirror-markdown@1.13.9",
+      "purl": "pkg:npm/prosemirror-markdown@1.14.0",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -4749,7 +4603,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/prosemirror-markdown/-/prosemirror-markdown-1.13.9.tgz"
+          "url": "https://registry.npmjs.org/prosemirror-markdown/-/prosemirror-markdown-1.14.0.tgz"
         },
         {
           "type": "vcs",
@@ -4759,238 +4613,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a8023723d61db635878d308112b734f22bebdb8292ad48dc4e1e5d627702c4533e252d36913d221de5988cedf9c5e4cfc2de6df2b845ade95ec17857cf5e9665"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "argparse@2.0.1",
-      "type": "library",
-      "name": "argparse",
-      "version": "2.0.1",
-      "scope": "required",
-      "description": "CLI arguments parser. Native port of python's argparse.",
-      "purl": "pkg:npm/argparse@2.0.1",
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/prosemirror-markdown/node_modules/argparse"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/argparse/-/argparse-2.0.1.tgz"
-        },
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/nodeca/argparse.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/nodeca/argparse#readme"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/nodeca/argparse/issues"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "f3ef56a9e6db173a57f4e47e59ae8edbd6ac22881e44ccdc1ad00835da4c1c7c80835d1fd3969215505b704a867ff3d7c35123019faadbf6c4060dc3beeacadd"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "Python-2.0"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "entities@4.5.0",
-      "type": "library",
-      "name": "entities",
-      "version": "4.5.0",
-      "scope": "required",
-      "author": "Felix Boehm",
-      "description": "Encode & decode XML and HTML entities with ease & speed",
-      "purl": "pkg:npm/entities@4.5.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/prosemirror-markdown/node_modules/entities"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/entities/-/entities-4.5.0.tgz"
-        },
-        {
-          "type": "vcs",
-          "url": "git://github.com/fb55/entities.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/fb55/entities#readme"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/fb55/entities/issues"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "5748631f87463e1f40a39a74328458e8156ab700a3873eaf2392d3f00279e47fb883dff8bdb1f1d48e787d2d17b9c94b8431c0acf40288c8c3c6368bf1f3f187"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-2-Clause"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "linkify-it@5.0.2",
-      "type": "library",
-      "name": "linkify-it",
-      "version": "5.0.2",
-      "scope": "required",
-      "description": "Links recognition library with FULL unicode support",
-      "purl": "pkg:npm/linkify-it@5.0.2",
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/prosemirror-markdown/node_modules/linkify-it"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/linkify-it/-/linkify-it-5.0.2.tgz"
-        },
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/markdown-it/linkify-it.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/markdown-it/linkify-it#readme"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/markdown-it/linkify-it/issues"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "38d4e6da308c0156638106bf172d6449c5ecb8ea05e4d3d3b28141744d4a548676bc087fafdf81aa8fb48c83420589dabd33d0673dfc43315399eefd10da0ddd"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "markdown-it@14.3.3",
-      "type": "library",
-      "name": "markdown-it",
-      "version": "14.3.3",
-      "scope": "required",
-      "description": "Markdown-it - modern pluggable markdown parser.",
-      "purl": "pkg:npm/markdown-it@14.3.3",
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/prosemirror-markdown/node_modules/markdown-it"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/markdown-it/-/markdown-it-14.3.3.tgz"
-        },
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/markdown-it/markdown-it.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/markdown-it/markdown-it#readme"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/markdown-it/markdown-it/issues"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "2fffed0c09234e324253aa4151205382cdca83822755a66e519a20fdbe95d7650a85c0d0ed2efcf3bee26db09a9d1131c0fb983f50990fb19dd9dc52cb519746"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "uc.micro@2.1.0",
-      "type": "library",
-      "name": "uc.micro",
-      "version": "2.1.0",
-      "scope": "required",
-      "description": "Micro subset of unicode data files for markdown-it projects.",
-      "purl": "pkg:npm/uc.micro@2.1.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/prosemirror-markdown/node_modules/uc.micro"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/uc.micro/-/uc.micro-2.1.0.tgz"
-        },
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/markdown-it/uc.micro.git"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/markdown-it/uc.micro#readme"
-        },
-        {
-          "type": "issue-tracker",
-          "url": "https://github.com/markdown-it/uc.micro/issues"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "0110c99a986676f524e86970ef2f434366c590a047c101cb8b696c687e8f3e6cff29af6c14e06c065ba8ce10e5b569a7bfdbbf705e91b7cef39d14cf57eca9fc"
+          "content": "bdf934f9325f2d7f8b8dafb0743accbd21bd02abc7c0b8e79e11497a19fc764669f4088caf288cf341144b6df0774115150b065466973e39399204fdc44be5e6"
         }
       ],
       "licenses": [
@@ -5040,13 +4663,13 @@
       ]
     },
     {
-      "bom-ref": "prosemirror-schema-list@1.6.0",
+      "bom-ref": "prosemirror-schema-list@1.6.1",
       "type": "library",
       "name": "prosemirror-schema-list",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "scope": "required",
       "description": "List-related schema elements and commands for ProseMirror",
-      "purl": "pkg:npm/prosemirror-schema-list@1.6.0",
+      "purl": "pkg:npm/prosemirror-schema-list@1.6.1",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -5056,7 +4679,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/prosemirror-schema-list/-/prosemirror-schema-list-1.6.0.tgz"
+          "url": "https://registry.npmjs.org/prosemirror-schema-list/-/prosemirror-schema-list-1.6.1.tgz"
         },
         {
           "type": "vcs",
@@ -5066,7 +4689,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "1b5b2b0ed6a7f95a969feaa9996163ffa8f462c679ccc53e6489465485b8d5ae491768c02378f37cc4569920019841f6428ab53e6006fe8da6b9c30c74b3ac2e"
+          "content": "4222ff4238025abfb7321ba49b8f04e5ddd7082f2554421a9e2c469176d6294cb10941b2e27b557df15aa66330438bf1859c3ef22ef5d7b5b637a152caac967c"
         }
       ],
       "licenses": [
@@ -5170,13 +4793,13 @@
       ]
     },
     {
-      "bom-ref": "prosemirror-transform@1.12.5",
+      "bom-ref": "prosemirror-transform@1.12.7",
       "type": "library",
       "name": "prosemirror-transform",
-      "version": "1.12.5",
+      "version": "1.12.7",
       "scope": "required",
       "description": "ProseMirror document transformations",
-      "purl": "pkg:npm/prosemirror-transform@1.12.5",
+      "purl": "pkg:npm/prosemirror-transform@1.12.7",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -5186,7 +4809,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/prosemirror-transform/-/prosemirror-transform-1.12.5.tgz"
+          "url": "https://registry.npmjs.org/prosemirror-transform/-/prosemirror-transform-1.12.7.tgz"
         },
         {
           "type": "vcs",
@@ -5196,7 +4819,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "dc405764133887730ab96becf6c43b200d3fbfa8c2a82678c02d3c3c8bf36355524160cbf74284c9f8390b4131e765097ac7ff415a20c6fb81b1974a98b73735"
+          "content": "fdef3b71bc5c339589389acbd48accf6026a3b710af0b750a0fbecfabe2cb359513b9b7941eaa45344a5983bdc8ad0920d46e6f2cfccc5b041e9db38a58e9796"
         }
       ],
       "licenses": [
@@ -5208,13 +4831,13 @@
       ]
     },
     {
-      "bom-ref": "prosemirror-view@1.42.9",
+      "bom-ref": "prosemirror-view@1.44.0",
       "type": "library",
       "name": "prosemirror-view",
-      "version": "1.42.9",
+      "version": "1.44.0",
       "scope": "required",
       "description": "ProseMirror's view component",
-      "purl": "pkg:npm/prosemirror-view@1.42.9",
+      "purl": "pkg:npm/prosemirror-view@1.44.0",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -5224,7 +4847,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/prosemirror-view/-/prosemirror-view-1.42.9.tgz"
+          "url": "https://registry.npmjs.org/prosemirror-view/-/prosemirror-view-1.44.0.tgz"
         },
         {
           "type": "vcs",
@@ -5234,7 +4857,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "6ca6dfcde2993aed87d89414d93689998bba101728af75671884788d1df571b12dd73b549df501e9b286575f9f27338976b55647eb51534db4f33337a10c78c0"
+          "content": "19aefcf3d0b40d8235008d33ce05c13551253d12e1e81dbe2bced72e3cdaf74066ff4d97c8419752bd209e56be39e7efee4aefa37548503c0cf981ca53dc46c6"
         }
       ],
       "licenses": [
@@ -5738,13 +5361,13 @@
       ]
     },
     {
-      "bom-ref": "undici@7.30.2",
+      "bom-ref": "undici@7.30.3",
       "type": "library",
       "name": "undici",
-      "version": "7.30.2",
+      "version": "7.30.3",
       "scope": "optional",
       "description": "An HTTP/1.1 client, written from scratch for Node.js",
-      "purl": "pkg:npm/undici@7.30.2",
+      "purl": "pkg:npm/undici@7.30.3",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -5758,7 +5381,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/undici/-/undici-7.30.2.tgz"
+          "url": "https://registry.npmjs.org/undici/-/undici-7.30.3.tgz"
         },
         {
           "type": "vcs",
@@ -5776,7 +5399,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "98bc8f4271f053168cfeb89d7a82bff8a2fc0da0092d197868109f997e38e1a0922e721aa26a8f2ed3517b68dd09872c939c19cd7ac32100bc65e60d44063220"
+          "content": "6656fe41dcc45b7fa3dd8b791b2032702ee714786b19069984ad02eb9596b254ef121d75b0ddc6e4490191ba05b7e75c359106485b8add7a034aae98aa65e8e5"
         }
       ],
       "licenses": [
@@ -6083,7 +5706,7 @@
   ],
   "dependencies": [
     {
-      "ref": "lutefisk-book-editor@1.0.0",
+      "ref": "my-book-editor@1.0.0",
       "dependsOn": [
         "@fontsource/alegreya@5.3.0",
         "@fontsource/atkinson-hyperlegible@5.3.0",
@@ -6114,8 +5737,8 @@
         "@fontsource/stix-two-math@5.3.0",
         "@fontsource/uncial-antiqua@5.3.0",
         "@fontsource/unifrakturmaguntia@5.3.0",
-        "docx@9.15.3",
-        "dompurify@3.4.17",
+        "docx@9.16.2",
+        "dompurify@3.5.1",
         "fflate@0.8.3",
         "harper.js@3.2.0",
         "highlight.js@11.12.0",
@@ -6123,33 +5746,33 @@
         "prosemirror-commands@1.7.2",
         "prosemirror-dropcursor@1.8.4",
         "prosemirror-gapcursor@1.4.1",
-        "prosemirror-history@1.5.1",
-        "prosemirror-inputrules@1.5.1",
+        "prosemirror-history@1.5.2",
+        "prosemirror-inputrules@1.7.0",
         "prosemirror-keymap@1.2.3",
-        "prosemirror-markdown@1.13.9",
+        "prosemirror-markdown@1.14.0",
         "prosemirror-model@1.25.13",
-        "prosemirror-schema-list@1.6.0",
+        "prosemirror-schema-list@1.6.1",
         "prosemirror-state@1.4.4",
         "prosemirror-tables@1.8.5",
-        "prosemirror-transform@1.12.5",
-        "prosemirror-view@1.42.9",
+        "prosemirror-transform@1.12.7",
+        "prosemirror-view@1.44.0",
         "temml@0.14.0",
         "yaml@2.9.1",
         "@electron/fuses@2.1.3",
-        "@electron/packager@20.3.0",
-        "electron@45.2.3",
+        "@electron/packager@20.3.1",
+        "electron@45.6.0",
         "esbuild@0.28.2"
       ]
     },
     {
-      "ref": "@electron-internal/extract-zip@1.0.8",
+      "ref": "@electron-internal/extract-zip@1.0.11",
       "dependsOn": []
     },
     {
-      "ref": "@electron/asar@4.3.1",
+      "ref": "@electron/asar@4.3.4",
       "dependsOn": [
-        "glob@14.0.4",
-        "minimatch@11.0.5"
+        "glob@14.0.7",
+        "minimatch@11.0.10"
       ]
     },
     {
@@ -6161,11 +5784,11 @@
       "dependsOn": [
         "debug@4.4.3",
         "env-paths@3.0.0",
-        "graceful-fs@4.2.11",
+        "graceful-fs@4.2.12",
         "progress@2.0.3",
         "semver@7.8.6",
         "sumchecker@3.0.1",
-        "undici@7.30.2"
+        "undici@7.30.3"
       ]
     },
     {
@@ -6185,10 +5808,10 @@
       ]
     },
     {
-      "ref": "@electron/packager@20.3.0",
+      "ref": "@electron/packager@20.3.1",
       "dependsOn": [
-        "@electron-internal/extract-zip@1.0.8",
-        "@electron/asar@4.3.1",
+        "@electron-internal/extract-zip@1.0.11",
+        "@electron/asar@4.3.4",
         "@electron/get@5.1.0",
         "@electron/notarize@3.1.2",
         "@electron/osx-sign@2.7.2",
@@ -6198,7 +5821,7 @@
         "debug@4.4.3",
         "filenamify@6.0.0",
         "galactus@2.0.2",
-        "graceful-fs@4.2.11",
+        "graceful-fs@4.2.12",
         "junk@4.0.1",
         "plist@3.1.1",
         "resedit@2.0.3",
@@ -6209,7 +5832,7 @@
     {
       "ref": "@electron/universal@3.0.6",
       "dependsOn": [
-        "@electron/asar@4.3.1",
+        "@electron/asar@4.3.4",
         "debug@4.4.3",
         "plist@3.1.1"
       ]
@@ -6218,7 +5841,7 @@
       "ref": "@electron/windows-sign@2.1.0",
       "dependsOn": [
         "debug@4.4.3",
-        "graceful-fs@4.2.11",
+        "graceful-fs@4.2.12",
         "postject@1.0.0-alpha.6"
       ]
     },
@@ -6349,26 +5972,11 @@
     {
       "ref": "@malept/cross-spawn-promise@2.0.0",
       "dependsOn": [
-        "cross-spawn@7.0.6"
+        "cross-spawn@7.1.2"
       ]
     },
     {
-      "ref": "@types/linkify-it@5.0.0",
-      "dependsOn": []
-    },
-    {
-      "ref": "@types/markdown-it@14.2.0",
-      "dependsOn": [
-        "@types/linkify-it@5.0.0",
-        "@types/mdurl@2.0.0"
-      ]
-    },
-    {
-      "ref": "@types/mdurl@2.0.0",
-      "dependsOn": []
-    },
-    {
-      "ref": "@types/node@26.6.6",
+      "ref": "@types/node@26.6.11",
       "dependsOn": [
         "undici-types@8.9.0"
       ]
@@ -6394,7 +6002,7 @@
       "dependsOn": []
     },
     {
-      "ref": "brace-expansion@5.0.12",
+      "ref": "brace-expansion@5.1.2",
       "dependsOn": [
         "balanced-match@4.0.4"
       ]
@@ -6404,7 +6012,7 @@
       "dependsOn": []
     },
     {
-      "ref": "cross-spawn@7.0.6",
+      "ref": "cross-spawn@7.1.2",
       "dependsOn": [
         "path-key@3.1.1",
         "shebang-command@2.0.0",
@@ -6418,29 +6026,29 @@
       ]
     },
     {
-      "ref": "docx@9.15.3",
+      "ref": "docx@9.16.2",
       "dependsOn": [
-        "@types/node@26.6.6",
+        "@types/node@26.6.11",
         "fflate@0.8.3",
         "nanoid@6.0.2"
       ]
     },
     {
-      "ref": "dompurify@3.4.17",
+      "ref": "dompurify@3.5.1",
       "dependsOn": [
         "@types/trusted-types@2.0.7"
       ]
     },
     {
-      "ref": "electron@45.2.3",
+      "ref": "electron@45.6.0",
       "dependsOn": [
-        "@electron-internal/extract-zip@1.0.8",
+        "@electron-internal/extract-zip@1.0.11",
         "@electron/get@5.1.0",
-        "@types/node@24.19.2"
+        "@types/node@24.19.4"
       ]
     },
     {
-      "ref": "@types/node@24.19.2",
+      "ref": "@types/node@24.19.4",
       "dependsOn": [
         "undici-types@7.24.6"
       ]
@@ -6495,15 +6103,15 @@
       ]
     },
     {
-      "ref": "glob@14.0.4",
+      "ref": "glob@14.0.7",
       "dependsOn": [
-        "minimatch@11.0.5",
+        "minimatch@11.0.10",
         "minipass@7.1.3",
-        "path-scurry@3.0.0"
+        "path-scurry@3.0.3"
       ]
     },
     {
-      "ref": "graceful-fs@4.2.11",
+      "ref": "graceful-fs@4.2.12",
       "dependsOn": []
     },
     {
@@ -6535,7 +6143,7 @@
       ]
     },
     {
-      "ref": "lru-cache@11.5.3",
+      "ref": "lru-cache@11.5.4",
       "dependsOn": []
     },
     {
@@ -6554,10 +6162,10 @@
       "dependsOn": []
     },
     {
-      "ref": "minimatch@11.0.5",
+      "ref": "minimatch@11.0.10",
       "dependsOn": [
         "@isaacs/nonrecursive-glob-match@1.1.0",
-        "brace-expansion@5.0.12"
+        "brace-expansion@5.1.2"
       ]
     },
     {
@@ -6581,9 +6189,9 @@
       "dependsOn": []
     },
     {
-      "ref": "path-scurry@3.0.0",
+      "ref": "path-scurry@3.0.3",
       "dependsOn": [
-        "lru-cache@11.5.3",
+        "lru-cache@11.5.4",
         "minipass@7.1.3"
       ]
     },
@@ -6620,7 +6228,7 @@
       "ref": "prosemirror-commands@1.7.2",
       "dependsOn": [
         "prosemirror-model@1.25.13",
-        "prosemirror-transform@1.12.5",
+        "prosemirror-transform@1.12.7",
         "prosemirror-state@1.4.4"
       ]
     },
@@ -6628,8 +6236,8 @@
       "ref": "prosemirror-dropcursor@1.8.4",
       "dependsOn": [
         "prosemirror-state@1.4.4",
-        "prosemirror-view@1.42.9",
-        "prosemirror-transform@1.12.5"
+        "prosemirror-view@1.44.0",
+        "prosemirror-transform@1.12.7"
       ]
     },
     {
@@ -6638,23 +6246,23 @@
         "prosemirror-keymap@1.2.3",
         "prosemirror-model@1.25.13",
         "prosemirror-state@1.4.4",
-        "prosemirror-view@1.42.9"
+        "prosemirror-view@1.44.0"
       ]
     },
     {
-      "ref": "prosemirror-history@1.5.1",
+      "ref": "prosemirror-history@1.5.2",
       "dependsOn": [
         "prosemirror-state@1.4.4",
-        "prosemirror-transform@1.12.5",
-        "prosemirror-view@1.42.9",
+        "prosemirror-transform@1.12.7",
+        "prosemirror-view@1.44.0",
         "rope-sequence@1.3.4"
       ]
     },
     {
-      "ref": "prosemirror-inputrules@1.5.1",
+      "ref": "prosemirror-inputrules@1.7.0",
       "dependsOn": [
         "prosemirror-state@1.4.4",
-        "prosemirror-transform@1.12.5"
+        "prosemirror-transform@1.12.7"
       ]
     },
     {
@@ -6665,41 +6273,11 @@
       ]
     },
     {
-      "ref": "prosemirror-markdown@1.13.9",
+      "ref": "prosemirror-markdown@1.14.0",
       "dependsOn": [
-        "markdown-it@14.3.3",
-        "prosemirror-model@1.25.13",
-        "@types/markdown-it@14.2.0"
+        "markdown-it@15.0.3",
+        "prosemirror-model@1.25.13"
       ]
-    },
-    {
-      "ref": "argparse@2.0.1",
-      "dependsOn": []
-    },
-    {
-      "ref": "entities@4.5.0",
-      "dependsOn": []
-    },
-    {
-      "ref": "linkify-it@5.0.2",
-      "dependsOn": [
-        "uc.micro@2.1.0"
-      ]
-    },
-    {
-      "ref": "markdown-it@14.3.3",
-      "dependsOn": [
-        "argparse@2.0.1",
-        "entities@4.5.0",
-        "linkify-it@5.0.2",
-        "mdurl@2.1.0",
-        "punycode.js@2.3.1",
-        "uc.micro@2.1.0"
-      ]
-    },
-    {
-      "ref": "uc.micro@2.1.0",
-      "dependsOn": []
     },
     {
       "ref": "prosemirror-model@1.25.13",
@@ -6708,10 +6286,10 @@
       ]
     },
     {
-      "ref": "prosemirror-schema-list@1.6.0",
+      "ref": "prosemirror-schema-list@1.6.1",
       "dependsOn": [
         "prosemirror-model@1.25.13",
-        "prosemirror-transform@1.12.5",
+        "prosemirror-transform@1.12.7",
         "prosemirror-state@1.4.4"
       ]
     },
@@ -6719,8 +6297,8 @@
       "ref": "prosemirror-state@1.4.4",
       "dependsOn": [
         "prosemirror-model@1.25.13",
-        "prosemirror-transform@1.12.5",
-        "prosemirror-view@1.42.9"
+        "prosemirror-transform@1.12.7",
+        "prosemirror-view@1.44.0"
       ]
     },
     {
@@ -6729,22 +6307,22 @@
         "prosemirror-keymap@1.2.3",
         "prosemirror-model@1.25.13",
         "prosemirror-state@1.4.4",
-        "prosemirror-transform@1.12.5",
-        "prosemirror-view@1.42.9"
+        "prosemirror-transform@1.12.7",
+        "prosemirror-view@1.44.0"
       ]
     },
     {
-      "ref": "prosemirror-transform@1.12.5",
+      "ref": "prosemirror-transform@1.12.7",
       "dependsOn": [
         "prosemirror-model@1.25.13"
       ]
     },
     {
-      "ref": "prosemirror-view@1.42.9",
+      "ref": "prosemirror-view@1.44.0",
       "dependsOn": [
         "prosemirror-model@1.25.13",
         "prosemirror-state@1.4.4",
-        "prosemirror-transform@1.12.5"
+        "prosemirror-transform@1.12.7"
       ]
     },
     {
@@ -6794,7 +6372,7 @@
       "dependsOn": []
     },
     {
-      "ref": "undici@7.30.2",
+      "ref": "undici@7.30.3",
       "dependsOn": []
     },
     {

@@ -1,6 +1,6 @@
 // Thoughts: anything that pops into your head while you write — an idea,
 // a line, a what-if. Each one is just text. They're kept with the book
-// (book.thoughts in lutefisk.yaml) and never go into the book itself.
+// (book.thoughts in book.yaml) and never go into the book itself.
 //
 // Two ways in: right-click in your text › Add Thought (a small box at
 // the mouse; Return saves), and the thought-bubble button beside Tools, which

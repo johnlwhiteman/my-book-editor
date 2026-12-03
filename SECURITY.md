@@ -1,6 +1,6 @@
 # Security
 
-Lutefisk Book Editor is an experimental, unsupported project (see the [Disclaimer](README.md#disclaimer)). Security reports are welcome, but there is no guaranteed response time and no promise of a fix.
+My Book Editor is an experimental, unsupported project (see the [Disclaimer](README.md#license-and-disclaimer)). Security reports are welcome, but there is no guaranteed response time and no promise of a fix.
 
 ## Supported versions
 
@@ -14,13 +14,13 @@ Please include:
 
 - what the problem is and what an attacker could do with it;
 - the steps to reproduce it, ideally with a small example book or file;
-- the Lutefisk Book Editor version or commit, and your operating system.
+- the My Book Editor version or commit, and your operating system.
 
 Once a fix is ready, it will be described in the [changelog](CHANGELOG.md).
 
 ## Security model
 
-Lutefisk Book Editor is a desktop app that works on files on your own computer. It has no server, no accounts and no cloud storage.
+My Book Editor is a desktop app that works on files on your own computer. It has no server, no accounts and no cloud storage.
 
 **Network**
 
@@ -39,7 +39,7 @@ Lutefisk Book Editor is a desktop app that works on files on your own computer. 
 **Files**
 
 - The main process validates every file path it receives. Paths must stay inside the open book's folder, and asset names are restricted to a safe character set.
-- A folder is treated as a book only if it contains a `lutefisk.yaml` file.
+- A folder is treated as a book only if it contains a `book.yaml` file.
 - Deleted books go to the system Trash, after the user confirms by typing the title.
 
 **Packaged builds**

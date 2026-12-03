@@ -17,7 +17,7 @@ async function makeBook(files) {
 
 test('unused pictures are trashed; used ones (text, cover, Recycle Bin, drawings) stay', async () => {
   const dir = await makeBook({
-    'lutefisk.yaml': 'title: T\ncover: assets/cover.png\ntrash:\n  - content: "![old](assets/in-bin.png)"\n',
+    'book.yaml': 'title: T\ncover: assets/cover.png\ntrash:\n  - content: "![old](assets/in-bin.png)"\n',
     'chapters/01.md': 'Text ![map](assets/moon-map.png){width=50} and ![d](assets/drawing-1.png){drawing=assets/drawing-1.json}',
     'research/README.md': '![x](assets/from-notes.jpg)',
     'assets/cover.png': 'x', 'assets/moon-map.png': 'x', 'assets/map.png': 'x', 'assets/in-bin.png': 'x',

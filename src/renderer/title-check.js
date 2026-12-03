@@ -13,6 +13,35 @@ import { analyzeTitle, toStyle, TITLE_STYLES } from '../shared/titlecase.js';
  *   applyAll?: { label, run(styleId) } — e.g. apply to every chapter title,
  * }
  */
+/* ---- today's date in a title (a journal entry named for its day, say) */
+let dateText = null;
+/** app.js says how to write today's date (Settings › Date). */
+export function setDateText(fn) { dateText = fn; }
+/** Put today's date in a title field: at the cursor, or after what's there. */
+export function insertDate(input) {
+  if (!dateText || input.hidden || input.disabled) return;
+  const text = dateText();
+  if (document.activeElement === input) {
+    if (!document.execCommand('insertText', false, text)) input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
+  } else {
+    input.value = input.value.trim() ? `${input.value.replace(/\s+$/, '')} ${text}` : text;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+const IS_MAC = /^darwin/i.test(window.myBookEditor?.platform || '') || /mac/i.test(navigator.platform || '');
+export const DATE_KEY = IS_MAC ? '⇧⌘D' : 'Ctrl+Shift+D';
+/** A small calendar button for beside a title field. */
+export function dateButton(input) {
+  return h('button', {
+    type: 'button', class: 'title-date-btn', title: `Insert today’s date (${DATE_KEY}) — set how it looks in Settings › Date`, 'aria-label': 'Insert today’s date',
+    onmousedown: (e) => e.preventDefault(), // keep the cursor where it is in the title
+    onclick: () => insertDate(input),
+  }, icon('calendar', 16));
+}
+
 export function titleCheckButton(input, opts = {}) {
   // No button beside the field any more: right-click the title › Capitalize My Title…
   titleContextMenu(input, opts);
@@ -23,6 +52,9 @@ export function titleCheckButton(input, opts = {}) {
 export function titleContextMenu(input, opts = {}) {
   if (input.dataset.titleMenu) return;
   input.dataset.titleMenu = '1';
+  input.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'd') { e.preventDefault(); insertDate(input); }
+  });
   input.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -31,10 +63,11 @@ export function titleContextMenu(input, opts = {}) {
     document.body.append(anchor);
     popover(anchor, [
       { label: 'Capitalize My Title…', icon: 'capTitle', disabled: !input.value.trim(), onClick: () => setTimeout(() => openTitleCheck(input, input, opts)) },
+      ...(dateText ? [{ label: 'Insert Today’s Date', icon: 'calendar', hint: DATE_KEY, onClick: () => { input.focus(); insertDate(input); } }] : []),
       '-',
       { label: 'Cut', icon: 'clear', hint: '⌘X', disabled: !hasSel, onClick: () => { input.focus(); document.execCommand('cut'); } },
       { label: 'Copy', icon: 'doc', hint: '⌘C', disabled: !hasSel, onClick: () => { input.focus(); document.execCommand('copy'); } },
-      { label: 'Paste', icon: 'export', hint: '⌘V', onClick: () => { input.focus(); window.lutefisk?.paste?.(); } },
+      { label: 'Paste', icon: 'export', hint: '⌘V', onClick: () => { input.focus(); window.myBookEditor?.paste?.(); } },
       { label: 'Select All', icon: 'check', hint: '⌘A', onClick: () => { input.focus(); input.select(); } },
     ], { width: 220 });
     setTimeout(() => anchor.remove(), 0);

@@ -1,4 +1,4 @@
-// Help: a short guide to Lutefisk, and a guided tour that walks you through
+// Help: a short guide to My Book Editor, and a guided tour that walks you through
 // making a new book, pointing at each control in turn.
 import { h, icon } from './ui.js';
 
@@ -42,6 +42,7 @@ const TOPICS = [
       cards(
         card('textStyle', 'Formatting', 'The toolbar above the text: styles, bold and italic, lists, links, pictures, tables and more.'),
         card('checklist', 'Checkboxes', B('+'), ' › ', B('Checkbox'), ', or type ', B('[ ]'), ' and a space at the start of a line. Click a box to check or uncheck it. The book shows ☐ and ☑.'),
+        card('calendar', 'Today’s date', B('+'), ' › ', B('Today’s Date'), ' or ', KEY('⇧⌘D'), ' puts the date in your text; the calendar beside a chapter’s title puts it in the title. Choose how it’s written in ', B('Settings › Date'), '.'),
         card('person', 'Right-click', 'Comments, index cards, Thoughts, footnotes, breaks, scenes and more — right where you are.'),
         card('spell', 'Spelling and grammar', 'Problems are underlined as you type. Right-click one for suggestions. ', KEY('F7'), ' checks now.'),
         card('search', 'Search', KEY('⌘F'), ' searches the whole book; ', KEY('⇧⌘H'), ' replaces.')),
@@ -52,7 +53,7 @@ const TOPICS = [
     body: () => [
       lede('Mark up your manuscript the way an editor would — proofreader’s marks written over the text by hand in red, blue, green or purple ink. The text doesn’t change, and the marks show only in the editor.'),
       steps(
-        ['Start.', 'Click the pencil above the editor (', KEY('⌥⌘R'), '). A row opens under the toolbar. Proofreading is off each time Lutefisk opens.'],
+        ['Start.', 'Click the pencil above the editor (', KEY('⌥⌘R'), '). A row opens under the toolbar. Proofreading is off each time My Book Editor opens.'],
         ['Choose a style.', 'In ', B('Book settings › Style'), ': ', B('The Chicago Manual of Style'), ', ', B('AP Stylebook'), ' or ', B('APA Style'), '. Its own rules (serial commas, numbers, dashes, titles, percent) appear in Add Mark. The bibliography style is there too.'],
         ['Mark the text.', 'Select some text, or put the cursor where something is missing, then ', B('Add Mark'), ' and type to search — “comma”, “cap”, “del” — and press Return. Or right-click › ', B('Proofreader’s Marks'), ', also in the ', B('+'), ' menu.'],
         ['Go through them.', B('‹ ›'), ' step through the marks in this chapter or scene first, then on through the book.'],
@@ -121,7 +122,7 @@ export function openHelp(app, { topic = 'home' } = {}) {
   const tourBtn = (big) => h('button', { class: `btn ${big ? 'primary' : ''}`, onclick: () => { close(); startTour(app); } }, icon('play', 14), 'Take the Guided Tour');
   const home = () => [
     h('div', { class: 'help-hero' },
-      h('div', {}, h('h2', {}, 'Welcome to Lutefisk Book Editor'), h('p', {}, 'Write your book, see it on real devices and in print, and export it ready to publish — all on your own computer.')),
+      h('div', {}, h('h2', {}, 'Welcome to My Book Editor'), h('p', {}, 'Write your book, see it on real devices and in print, and export it ready to publish — all on your own computer.')),
       tourBtn(true)),
     h('div', { class: 'help-grid' }, ...TOPICS.map((t) => h('button', { class: 'help-tile', onclick: () => show(t.id) },
       h('span', { class: 'help-ic' }, icon(t.icon, 18)), h('b', {}, t.title), h('small', {}, t.blurb)))),
@@ -156,7 +157,7 @@ export function openHelp(app, { topic = 'home' } = {}) {
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
   document.addEventListener('keydown', onKey, true);
   const overlay = h('div', { class: 'overlay help-overlay', onmousedown: (e) => { if (e.target === overlay) close(); } },
-    h('div', { class: 'sheet wide help-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lutefisk Book Editor Help' },
+    h('div', { class: 'sheet wide help-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'My Book Editor Help' },
       h('header', { class: 'sheet-head' }, h('h2', {}, icon('help', 18), 'Help'), h('div', { class: 'sheet-actions' }, tourBtn(false), h('button', { class: 'btn primary small', onclick: close }, 'Done'))),
       h('div', { class: 'help-body' }, nav, main)));
   document.body.append(overlay);
@@ -183,7 +184,7 @@ let tourState = null;
 export function startTour(app) {
   endTour();
   tourState = { app, steps: app.book ? BOOK_STEPS : LIBRARY_STEPS, i: 0 };
-  try { localStorage.setItem('lutefisk.tourSeen', '1'); } catch { /* ignore */ }
+  try { localStorage.setItem('mybookeditor.tourSeen', '1'); } catch { /* ignore */ }
   if (!app.book) tourState.continueInBook = true;
   drawStep();
 }

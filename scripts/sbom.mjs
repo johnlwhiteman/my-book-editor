@@ -9,10 +9,10 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const run = (args) => execFileSync(npm, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: process.platform === 'win32' });
 
 const outputs = {
-  'lutefisk-runtime.cdx.json': ['sbom', '--sbom-format', 'cyclonedx', '--sbom-type', 'application', '--omit', 'dev'],
-  'lutefisk-runtime.spdx.json': ['sbom', '--sbom-format', 'spdx', '--omit', 'dev'],
-  'lutefisk-full.cdx.json': ['sbom', '--sbom-format', 'cyclonedx', '--sbom-type', 'application'],
-  'lutefisk-full.spdx.json': ['sbom', '--sbom-format', 'spdx'],
+  'my-book-editor-runtime.cdx.json': ['sbom', '--sbom-format', 'cyclonedx', '--sbom-type', 'application', '--omit', 'dev'],
+  'my-book-editor-runtime.spdx.json': ['sbom', '--sbom-format', 'spdx', '--omit', 'dev'],
+  'my-book-editor-full.cdx.json': ['sbom', '--sbom-format', 'cyclonedx', '--sbom-type', 'application'],
+  'my-book-editor-full.spdx.json': ['sbom', '--sbom-format', 'spdx'],
 };
 for (const [file, args] of Object.entries(outputs)) writeFileSync(`sbom/${file}`, run(args));
 
@@ -31,14 +31,14 @@ const table = (list) => ['| Package | Version | License |', '|---|---|---|', ...
 const audit = (() => { try { return JSON.parse(run(['audit', '--json'])).metadata.vulnerabilities; } catch (e) { return JSON.parse(e.stdout).metadata.vulnerabilities; } })();
 const electronVersion = JSON.parse(readFileSync('node_modules/electron/package.json', 'utf8')).version;
 
-writeFileSync('sbom/SBOM.md', `# Lutefisk Book Editor ${pkg.version} — Software Bill of Materials
+writeFileSync('sbom/SBOM.md', `# My Book Editor ${pkg.version} — Software Bill of Materials
 
 Generated ${new Date().toISOString()} with \`npm sbom\` (npm ${run(['--version']).trim()}).
 
 Machine-readable files:
 
-* \`lutefisk-runtime.cdx.json\` / \`lutefisk-runtime.spdx.json\` — components shipped inside the app
-* \`lutefisk-full.cdx.json\` / \`lutefisk-full.spdx.json\` — runtime + build toolchain
+* \`my-book-editor-runtime.cdx.json\` / \`my-book-editor-runtime.spdx.json\` — components shipped inside the app
+* \`my-book-editor-full.cdx.json\` / \`my-book-editor-full.spdx.json\` — runtime + build toolchain
 
 Embedded runtime: **Electron ${electronVersion}** (Chromium + Node.js), downloaded from the official Electron release.
 

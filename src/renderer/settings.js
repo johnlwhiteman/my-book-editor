@@ -7,8 +7,9 @@ import { openDictionary, openRules } from './proof-settings.js';
 import { LANGUAGES, t, getLanguage } from '../shared/i18n.js';
 import { h, icon, toast, segmented, dialog } from './ui.js';
 import { FONTS, fontStack } from '../shared/fonts.js';
+import { formatDate, DATE_FORMATS, DEFAULT_DATE_FORMAT } from '../shared/dates.js';
 
-const B = window.lutefisk;
+const B = window.myBookEditor;
 export const settings = { autosave: true, autosaveSeconds: 5, rememberLastDir: true, libraryDir: '', backupDir: '', defaultLibraryDir: '', theme: 'system', skin: 'classic' };
 const listeners = new Set();
 
@@ -168,7 +169,7 @@ function spellSection(draw) {
     h('div', { class: 'st-ic' }, icon('check', 18)),
     h('div', { class: 'st-main' },
       h('h3', {}, 'Spelling & Grammar'),
-      h('p', { class: 'hint' }, 'Powered by Harper, which is built into Lutefisk Book Editor and runs entirely on this computer — your text is never sent anywhere. Right-click an underlined word for suggestions. The same switches sit under the text, with buttons to check on demand.'),
+      h('p', { class: 'hint' }, 'Powered by Harper, which is built into My Book Editor and runs entirely on this computer — your text is never sent anywhere. Right-click an underlined word for suggestions. The same switches sit under the text, with buttons to check on demand.'),
       h('div', { class: 'st-sub-opts' },
         check('spellLive', 'Check spelling as I type', 'Misspellings are underlined in red.'),
         check('grammarLive', 'Check grammar as I type', 'Agreement, word choice, punctuation and more — underlined in blue.'),
@@ -195,6 +196,36 @@ function goalsSection(draw) {
 }
 
 /** Settings › Language: the language of menus and buttons (never of your book). */
+/** Settings › Date: how Insert › Today's Date writes the date. */
+function dateSection(draw) {
+  const fmt = settings.dateFormat || DEFAULT_DATE_FORMAT;
+  const custom = !DATE_FORMATS.includes(fmt);
+  const sel = h('select', { class: 'no-i18n', 'aria-label': 'Date format' },
+    DATE_FORMATS.map((f) => h('option', { value: f }, formatDate(new Date(), f))),
+    h('option', { value: '' }, 'Custom…'));
+  sel.value = custom ? '' : fmt;
+  const input = h('input', { type: 'text', class: 'st-date-custom no-i18n', value: fmt, spellcheck: 'false', 'aria-label': 'Custom date pattern', hidden: !custom });
+  const sample = h('span', { class: 'no-i18n' });
+  const showSample = () => { sample.textContent = formatDate(new Date(), input.value || DEFAULT_DATE_FORMAT); };
+  showSample();
+  sel.addEventListener('change', () => {
+    if (sel.value) update({ dateFormat: sel.value }).then(draw);
+    else { input.hidden = false; input.focus(); input.select(); }
+  });
+  input.addEventListener('input', showSample);
+  input.addEventListener('change', () => update({ dateFormat: input.value }).then(draw));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
+  const key = B.platform === 'darwin' ? '⇧⌘D' : 'Ctrl+Shift+D';
+  return h('section', { class: 'st-sec' },
+    h('div', { class: 'st-ic' }, icon('calendar', 18)),
+    h('div', { class: 'st-main' },
+      h('h3', {}, 'Date'),
+      h('label', { class: 'st-row' }, h('span', {}, 'Today’s date'), sel),
+      input,
+      h('p', { class: 'hint' }, 'Inserts: ', sample),
+      h('p', { class: 'hint' }, `Put the date in your text with Insert › Today’s Date (${key}), or in a chapter’s title with the calendar button beside it. For a custom pattern: dddd Wednesday, ddd Wed, MMMM December, MMM Dec, MM 12, D 2, Do 2nd, YYYY 2026, h:mm A 2:05 PM, HH:mm 14:05. Put other words in [brackets].`)));
+}
+
 function languageSection(draw) {
   const sel = h('select', { class: 'no-i18n', 'aria-label': 'Interface language' },
     LANGUAGES.map(([code, name, en]) => h('option', { value: code }, name === en ? name : `${name} — ${en}`)));
@@ -294,8 +325,9 @@ export function openSettings(sheet) {
           h('p', { class: 'hint' }, 'System follows your computer’s light or dark setting. The button in the title bar steps through Day, Night and System. Book previews keep their own page colors.'),
           h('h3', { class: 'st-sub' }, 'Skins'),
           skinPicker(draw),
-          h('p', { class: 'hint' }, 'Colors and artwork for Lutefisk Book Editor itself, in day and night. Your book’s design is set by its template. High contrast leaves the artwork off, for the clearest reading.'))),
+          h('p', { class: 'hint' }, 'Colors and artwork for My Book Editor itself, in day and night. Your book’s design is set by its template. High contrast leaves the artwork off, for the clearest reading.'))),
       languageSection(draw),
+      dateSection(draw),
       goalsSection(draw),
       spellSection(draw),
       a11ySection(draw),
@@ -315,7 +347,7 @@ export function openSettings(sheet) {
           segmented([{ value: 'auto', label: 'Automatically' }, { value: 'manual', label: 'Manually' }], settings.autosave ? 'auto' : 'manual', (v) => update({ autosave: v === 'auto' }).then(draw), { label: 'Saving' }),
           settings.autosave
             ? h('label', { class: 'st-row' }, h('span', {}, 'Save'), secs, h('span', {}, `second${settings.autosaveSeconds === 1 ? '' : 's'} after a change`))
-            : h('p', { class: 'hint' }, `Save with ${B.platform === 'darwin' ? '⌘S' : 'Ctrl+S'}. If you leave a project or quit with unsaved changes, Lutefisk Book Editor asks first.`),
+            : h('p', { class: 'hint' }, `Save with ${B.platform === 'darwin' ? '⌘S' : 'Ctrl+S'}. If you leave a project or quit with unsaved changes, My Book Editor asks first.`),
           settings.autosave ? h('p', { class: 'hint' }, 'While you keep typing, it still saves at least every 30 seconds.') : null)),
       h('section', { class: 'st-sec' },
         h('div', { class: 'st-ic' }, icon('history', 18)),
@@ -330,7 +362,7 @@ export function openSettings(sheet) {
           h('div', { class: 'st-path' }, h('code', {}, settings.backupDir || 'Ask each time'),
             h('button', { class: 'btn small', onclick: async () => { const p = await B.chooseSettingsDir('backupDir'); if (p) { settings.backupDir = p; draw(); } } }, 'Change…'),
             settings.backupDir ? h('button', { class: 'btn small plain', onclick: () => B.revealSettingsDir('backupDir') }, 'Show') : null))),
-      h('p', { class: 'hint st-foot' }, icon('eye', 13), 'Settings are stored only on this computer, in Lutefisk Book Editor’s own data folder.'));
+      h('p', { class: 'hint st-foot' }, icon('eye', 13), 'Settings are stored only on this computer, in My Book Editor’s own data folder.'));
     // Sections in alphabetical order of their titles, in the interface language; the note stays last.
     const title = (sec) => t(sec.querySelector('h3')?.textContent || '');
     const sections = [...body.querySelectorAll(':scope > .st-sec')].sort((a, b) => title(a).localeCompare(title(b), getLanguage()));
@@ -360,7 +392,7 @@ export async function backupDialog(app, saveFirst) {
       radio('bu-where', 'choose', 'In another folder…', 'You choose the folder next.', false, (v) => { where = v; })),
     h('div', { class: 'bu-group' }, h('div', { class: 'bu-head' }, 'As'),
       radio('bu-as', 'zip', 'One .zip file', 'Easy to keep, e-mail or restore.', true, () => { asFolder = false; }),
-      radio('bu-as', 'folder', 'A copy of the book folder', 'Opens in Lutefisk Book Editor like any book.', false, () => { asFolder = true; })),
+      radio('bu-as', 'folder', 'A copy of the book folder', 'Opens in My Book Editor like any book.', false, () => { asFolder = true; })),
     h('p', { class: 'hint' }, 'The backup is named with the book’s title and today’s date and time. Your book is saved first.'));
   const ok = await dialog({ title: `Back Up “${app.book.title || 'Untitled'}”`, body, ok: 'Back Up' });
   if (!ok) return null;

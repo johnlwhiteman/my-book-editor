@@ -1,7 +1,7 @@
 // Reading and writing book folders. A book is a plain folder:
 //
 //   My Book/
-//     lutefisk.yaml      ← marks a Lutefisk book; metadata, settings, section order, bibliography
+//     book.yaml          ← marks a book; metadata, settings, section order, bibliography
 //     chapters/<id>.md   ← one Markdown file per section
 //     assets/            ← images (cover, author photo, inline images)
 //
@@ -11,12 +11,14 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 
-export const BOOK_FILE = 'lutefisk.yaml';
-/** Books made before the rename kept their manifest in book.yaml; it's read, then replaced on the next save. */
-export const LEGACY_BOOK_FILE = 'book.yaml';
-/** The manifest file a folder actually has: lutefisk.yaml, or an older book.yaml. */
+export const BOOK_FILE = 'book.yaml';
+/** Books made while the app was called Lutefisk kept their manifest in lutefisk.yaml; it's read, then replaced by book.yaml on the next save. */
+export const LEGACY_BOOK_FILES = ['lutefisk.yaml'];
+/** Every file name that marks a folder as a book. */
+export const BOOK_FILES = [BOOK_FILE, ...LEGACY_BOOK_FILES];
+/** The manifest file a folder actually has: book.yaml, or an older lutefisk.yaml. */
 export async function manifestPath(dir) {
-  for (const f of [BOOK_FILE, LEGACY_BOOK_FILE]) {
+  for (const f of BOOK_FILES) {
     try { await fs.access(path.join(dir, f)); return path.join(dir, f); } catch { /* next */ }
   }
   return null;
@@ -59,7 +61,7 @@ export async function isBookDir(dir) {
 
 export async function loadBook(dir) {
   const file = await manifestPath(dir);
-  if (!file) throw new Error('That folder isn’t a book (there’s no lutefisk.yaml inside).');
+  if (!file) throw new Error('That folder isn’t a book (there’s no book.yaml inside).');
   const raw = await fs.readFile(file, 'utf8');
   const book = YAML.parse(raw, { maxAliasCount: 50 }) || {};
   if (typeof book !== 'object' || Array.isArray(book)) throw new Error(`${path.basename(file)} is not a mapping`);
@@ -122,7 +124,7 @@ export async function readSummary(dir) {
 export function serializeBook(book) {
   const clean = JSON.parse(JSON.stringify(book)); // drop functions/undefined
   for (const s of clean.sections || []) delete s.def;
-  const header = '# Lutefisk Book Editor book manifest. Chapter text lives in chapters/*.md\n';
+  const header = '# My Book Editor book manifest. Chapter text lives in chapters/*.md\n';
   return header + YAML.stringify(clean, { lineWidth: 0 });
 }
 
@@ -130,8 +132,8 @@ export function serializeBook(book) {
 export async function saveBook(dir, book, files = {}, removed = [], notes = {}, removedNotes = []) {
   if (!book || typeof book !== 'object') throw new Error('Invalid book');
   await atomicWrite(path.join(dir, BOOK_FILE), serializeBook(book));
-  // An older book: its book.yaml has now been replaced by lutefisk.yaml.
-  await fs.rm(path.join(dir, LEGACY_BOOK_FILE), { force: true }).catch(() => {});
+  // An older book: its lutefisk.yaml has now been replaced by book.yaml.
+  for (const f of LEGACY_BOOK_FILES) await fs.rm(path.join(dir, f), { force: true }).catch(() => {});
   for (const [id, text] of Object.entries(files)) {
     const rel = `chapters/${id}.md`;
     if (!isSectionFile(rel) || typeof text !== 'string' || text.length > MAX_FILE) continue;
@@ -202,8 +204,8 @@ export async function writeDrawing(dir, rel, json) {
   const text = String(json || '');
   if (text.length > 8 * 1024 * 1024) throw new Error('Drawing too large');
   const data = JSON.parse(text);
-  if (!data || !['lutefisk-drawing', 'chedditor-drawing'].includes(data.kind) || !Array.isArray(data.strokes)) throw new Error('Invalid drawing');
-  data.kind = 'lutefisk-drawing';
+  if (!data || !['mybookeditor-drawing', 'lutefisk-drawing', 'chedditor-drawing'].includes(data.kind) || !Array.isArray(data.strokes)) throw new Error('Invalid drawing');
+  data.kind = 'mybookeditor-drawing';
   await fs.mkdir(path.join(dir, 'assets'), { recursive: true });
   let target = rel && /^assets\/[A-Za-z0-9._-]+\.json$/.test(rel) ? rel : null;
   if (!target) {
@@ -252,7 +254,7 @@ export function mimeFor(file) {
 
 /**
  * Pictures (and drawings) the book no longer uses: files in assets/ that nothing in the book
- * mentions as "assets/<name>". Every text file in the book is read: chapters, lutefisk.yaml
+ * mentions as "assets/<name>". Every text file in the book is read: chapters, book.yaml
  * (cover, portraits, templates, the Recycle Bin's deleted text), research notes and so on.
  * Runs when a book is closed or opened (never mid-session, so Undo can bring a picture back).
  * Each unused file goes to the system Trash via `trash` (so it can still be recovered).
@@ -264,8 +266,7 @@ export async function trashUnusedAssets(dir, trash) {
   try { files = (await fs.readdir(assetsDir, { withFileTypes: true })).filter((d) => d.isFile() && !d.name.startsWith('.')).map((d) => d.name); } catch { return []; }
   if (!files.length) return [];
   // The book must be a book: no marker file, no clean-up.
-  const marker = await fs.readFile(path.join(dir, 'lutefisk.yaml'), 'utf8').catch(() => fs.readFile(path.join(dir, 'book.yaml'), 'utf8').catch(() => null));
-  if (marker == null) return [];
+  if (!(await manifestPath(dir))) return [];
   const TEXT = /\.(md|markdown|ya?ml|json|txt|css|html?)$/i;
   let text = '';
   const walk = async (d, depth) => {

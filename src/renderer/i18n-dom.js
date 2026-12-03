@@ -1,4 +1,4 @@
-// Shows the interface in the chosen language by translating Lutefisk's own
+// Shows the interface in the chosen language by translating My Book Editor's own
 // labels as they appear: text, tooltips, accessible names and placeholders.
 // Your writing is never touched — the editor, the previews and covers are
 // skipped, and input values are never changed. The English originals are

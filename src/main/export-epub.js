@@ -206,7 +206,7 @@ ${book.year ? `<dc:date>${esc(String(book.year))}</dc:date>` : ''}
 ${subjects}
 <meta property="dcterms:modified">${modified}</meta>
 ${cover && images.has(cover) ? '<meta name="cover" content="cover-image"/>' : ''}
-<meta name="generator" content="Lutefisk Book Editor"/>
+<meta name="generator" content="My Book Editor"/>
 </metadata>
 <manifest>
 ${manifest.join('\n')}

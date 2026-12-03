@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as rf from '../src/main/research-folder.js';
 
-const tmpBook = () => fs.mkdtemp(path.join(os.tmpdir(), 'lutefisk-rf-'));
+const tmpBook = () => fs.mkdtemp(path.join(os.tmpdir(), 'mybookeditor-rf-'));
 
 test('research: README.md is made once and kept', async () => {
   const book = await tmpBook();

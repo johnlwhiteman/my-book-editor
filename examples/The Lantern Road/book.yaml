@@ -1,5 +1,5 @@
-# Lutefisk book manifest. Chapter text lives in chapters/*.md
-format: lutefisk/1
+# My Book Editor book manifest. Chapter text lives in chapters/*.md
+format: mybookeditor/1
 title: The Lantern Road
 subtitle: A Novella
 author: Eliza Marrow

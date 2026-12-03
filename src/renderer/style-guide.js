@@ -55,7 +55,7 @@ export const GUIDES = {
   },
   chicago: {
     name: 'Chicago Manual of Style, 17th edition',
-    use: 'History, publishing and general nonfiction. Lutefisk Book Editor uses Chicago’s author–date system in the text and its bibliography for the list.',
+    use: 'History, publishing and general nonfiction. My Book Editor uses Chicago’s author–date system in the text and its bibliography for the list.',
     inText: [
       'Author’s family name and year, no comma, then the page after a comma: (Rivera and Okafor 2021, 112).',
       'Three authors are all named; four or more: (Chen et al. 2019).',
@@ -76,7 +76,7 @@ export const GUIDES = {
     use: 'Engineering, computing and technical writing. Numbered: each source gets a number the first time it’s cited, and keeps it.',
     inText: [
       'A number in square brackets, inside the sentence’s punctuation: as shown in [1].',
-      'Numbers follow the order sources are first cited in the book, not the alphabet. Lutefisk Book Editor numbers them for you and renumbers when you move things.',
+      'Numbers follow the order sources are first cited in the book, not the alphabet. My Book Editor numbers them for you and renumbers when you move things.',
       'A page: [2, p. 47]; a range: [2, pp. 45–61]. Several sources: [1], [3].',
       'You can use the number as a noun: “see [2] for the full data.”',
     ],

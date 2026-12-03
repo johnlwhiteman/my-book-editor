@@ -10,7 +10,7 @@ const MENU_COMMANDS = new Set([
   'view-device', 'view-print', 'view-stats', 'flush-and-close', 'zoom-in', 'zoom-out', 'zoom-reset', 'toggle-sidebar', 'focus-mode', 'toggle-preview', 'toggle-comments', 'content-search', 'open-characters', 'open-plot', 'find-in-chapter', 'open-plot-board', 'open-timeline', 'spell-check', 'open-history', 'open-settings', 'backup-book', 'find-replace', 'audit-book',
 ]);
 
-contextBridge.exposeInMainWorld('lutefisk', {
+contextBridge.exposeInMainWorld('myBookEditor', {
   platform: process.platform,
   info: call('app:info'),
   closeReady: call('app:close-ready'),

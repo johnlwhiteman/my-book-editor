@@ -1,4 +1,4 @@
-// Creates a silly test novel that uses nearly every Lutefisk feature: front and
+// Creates a silly test novel that uses nearly every My Book Editor feature: front and
 // back matter, many chapters and scenes, footnotes, citations, equations, code,
 // a table, verse, highlights, text colors, comments, pictures, characters, a
 // plot board and timeline, research folders, snippets, to-dos, labels,
@@ -338,7 +338,7 @@ mkdirSync(join(dir, 'assets'), { recursive: true });
 mkdirSync(join(dir, 'research'), { recursive: true });
 writeFileSync(join(dir, 'assets', 'cover.png'), cover);
 writeFileSync(join(dir, 'assets', 'map.png'), map);
-writeFileSync(join(dir, 'lutefisk.yaml'), serializeBook(book));
+writeFileSync(join(dir, 'book.yaml'), serializeBook(book));
 for (const s of book.sections) {
   writeFileSync(join(dir, 'chapters', `${s.id}.md`), contents[s.id] ?? '');
   for (const sc of s.scenes || []) writeFileSync(join(dir, 'chapters', `${sc.id}.md`), contents[sc.id] ?? '');

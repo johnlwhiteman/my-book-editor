@@ -1,12 +1,14 @@
-// Lutefisk renderer: library, application shell, section management, live
+// My Book Editor renderer: library, application shell, section management, live
 // preview wiring, autosave and exports.
+import './storage-migrate.js'; // first: carries settings over from the Lutefisk days
 import { h, icon, dialog, toast, confirmDialog, debounce, assetUrl, popover, closePopovers, segmented, generatedCover, timeAgo, brandMark, installTooltips, rangeBubble, arrowKeysStepSelects, newCoverTone } from './ui.js';
 import { createEditor, createMiniEditor, setQuoteMode } from './editor.js';
 import { createDevicePreview } from './preview-device.js';
 import { createPrintPreview } from './preview-print.js';
 import { openBookSettings, openTemplates, generatedPanel, sheet, allTemplates, applyTemplate, genreSelect } from './panels.js';
 import { openTemplateEditor } from './template-editor.js';
-import { titleCheckButton, recaseAll } from './title-check.js';
+import { titleCheckButton, recaseAll, setDateText, dateButton } from './title-check.js';
+import { formatDate } from '../shared/dates.js';
 import { bookTitleStyle } from '../shared/titlecase.js';
 import { openHelp, startTour, resumeTour } from './help.js';
 import { toBin, binCount, openRecycleBin } from './bin.js';
@@ -39,7 +41,7 @@ import { researchPanel, researchReference, newResearchItem, isTextItem, RESEARCH
 import { templateById, TEMPLATES, setCustomTemplates } from '../shared/templates.js';
 import { fontStack } from '../shared/fonts.js';
 
-const B = window.lutefisk;
+const B = window.myBookEditor;
 document.documentElement.classList.add(`os-${B.platform}`);
 
 const app = {
@@ -68,11 +70,11 @@ const countWords = (t) => (String(t || '').match(/[\p{L}\p{N}’']+/gu) || []).l
 
 const ZOOMS = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300];
 const ZMIN = 25, ZMAX = 300;
-let editorZoom = (() => { try { return Math.min(ZMAX, Math.max(ZMIN, Number(localStorage.getItem('lutefisk.editorZoom')) || 110)); } catch { return 110; } })();
+let editorZoom = (() => { try { return Math.min(ZMAX, Math.max(ZMIN, Number(localStorage.getItem('mybookeditor.editorZoom')) || 110)); } catch { return 110; } })();
 function applyZoom() {
   document.documentElement.style.setProperty('--editor-zoom', String(editorZoom / 100));
   if (els.zoomRange && Number(els.zoomRange.value) !== editorZoom) { els.zoomRange.value = String(editorZoom); els.zoomBubble?.(); }
-  try { localStorage.setItem('lutefisk.editorZoom', String(editorZoom)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem('mybookeditor.editorZoom', String(editorZoom)); } catch { /* storage unavailable */ }
 }
 function zoom(dir) {
   if (dir === 0) editorZoom = 100;
@@ -106,7 +108,7 @@ async function showLibrary() {
   discardChanges = false;
   if (app.book) await B.closeBook().catch(() => {});
   mode = 'library';
-  document.title = 'Lutefisk Book Editor';
+  document.title = 'My Book Editor';
   let data = { books: [], libraryDir: '', home: '' };
   try { data = await B.library(); } catch (err) { toast(clean(err), 'error'); }
   const pretty = (p) => (data.home && p.startsWith(data.home) ? p.slice(data.home.length + 1) : p).split(/[\\/]/).filter(Boolean).join(' › ');
@@ -157,7 +159,7 @@ async function showLibrary() {
     h('div', { class: 'lib-titlebar drag' }),
     // Settings sits just right of the name, as it sits right of the fish in a book's title bar.
     h('div', { class: 'lib-brand' }, brandMark(52, 'lib-brand-mark'),
-      h('div', {}, h('div', { class: 'brand-word-row' }, h('div', { class: 'brand-word' }, 'Lutefisk Book Editor'),
+      h('div', {}, h('div', { class: 'brand-word-row' }, h('div', { class: 'brand-word' }, 'My Book Editor'),
         h('button', { class: 'lib-gear lib-brand-gear', title: 'Settings — appearance, spelling, saving and more', 'aria-label': 'Settings', onclick: () => openSettings(sheet) }, icon('gear', 20))),
       h('div', { class: 'brand-tag' }, 'Write, design and publish books, privately.'))),
     h('header', { class: 'lib-head' },
@@ -305,7 +307,7 @@ async function newBookSheet(lib) {
   syncBtn();
   let titleStyle = 'apa'; // same default as citations
   const tcOpts = { getStyle: () => titleStyle, setStyle: (id) => { titleStyle = id; } };
-  try { author.value = localStorage.getItem('lutefisk.author') || ''; } catch { /* ignore */ }
+  try { author.value = localStorage.getItem('mybookeditor.author') || ''; } catch { /* ignore */ }
   const locLbl = h('span', { class: 'loc-path' });
   const drawLoc = () => { locLbl.textContent = fullPath(parent); locLbl.title = fullPath(parent); };
   const preview = h('div', { class: 'nb-preview' });
@@ -354,7 +356,7 @@ async function newBookSheet(lib) {
     ensureGoalDefaults(book, Date.now());
     if (titleStyle !== 'apa') book.titleStyle = titleStyle;
     book.uuid = crypto.randomUUID();
-    try { localStorage.setItem('lutefisk.author', author.value.trim()); } catch { /* ignore */ }
+    try { localStorage.setItem('mybookeditor.author', author.value.trim()); } catch { /* ignore */ }
     const contents = {};
     for (const s of book.sections) contents[s.id] = DEFAULT_CONTENT[s.type] || '';
     // The first chapter starts with one scene, “Scene One”.
@@ -390,7 +392,7 @@ async function openRecent(dir) {
   try { loadBookData(await B.openRecent(dir)); } catch (err) { toast(clean(err), 'error', 6000); }
 }
 
-// Drag a book folder (or its lutefisk.yaml) onto the window to open it.
+// Drag a book folder (or its book.yaml) onto the window to open it.
 let dragDepth = 0;
 window.addEventListener('dragenter', (e) => { if (e.dataTransfer?.types.includes('Files')) { dragDepth++; document.body.classList.add('dropping'); } });
 window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dropping'); } });
@@ -423,7 +425,7 @@ function buildShell() {
 
   const titlebar = h('header', { class: 'titlebar drag' },
     h('div', { class: 'tb-left' },
-      h('button', { class: 'tb-icon tb-brand', title: 'Lutefisk Book Editor Library (⇧⌘L)', 'aria-label': 'Library', onclick: showLibrary }, brandMark(22)),
+      h('button', { class: 'tb-icon tb-brand', title: 'My Book Editor Library (⇧⌘L)', 'aria-label': 'Library', onclick: showLibrary }, brandMark(22)),
       // Settings, just right of the fish: the app's own preferences (the book's are under its cover in the binder).
       h('button', { class: 'tb-icon tb-gear', title: 'Settings — appearance, spelling, saving and more', 'aria-label': 'Settings', onclick: () => openSettings(sheet) }, icon('gear', 18)),
       // The Recycle Bin, right of Settings (it says how much is in it when you point at it).
@@ -515,7 +517,7 @@ function buildShell() {
     paneRail('editor', 'Editor', 'pen'),
     els.edTop,
     h('div', { class: 'sec-head' }, h('div', { class: 'sec-kind-row' }, els.backToResearch, els.secKind),
-      h('div', { class: 'title-row' }, els.secTitle, els.secTitleCheck = titleCheckButton(els.secTitle, titleCheckOpts(true))),
+      h('div', { class: 'title-row' }, els.secTitle, els.secTitleCheck = titleCheckButton(els.secTitle, titleCheckOpts(true)), dateButton(els.secTitle)),
       h('div', { class: 'title-row sub' }, els.secSub, els.secSubCheck = titleCheckButton(els.secSub, titleCheckOpts(false)))), els.secExtra, els.editorMount, els.genMount,
     h('footer', { class: 'book-bar-wrap' }, els.bookBar));
   els.zoomCtl = zoomCtl;
@@ -596,7 +598,11 @@ function buildShell() {
   });
   spellChanged();
   if (settings.spellLive !== false || settings.grammarLive !== false) setTimeout(() => warmUp(settings.spellDialect || 'american'), 1500);
+  // Today's date, as Settings › Date says, with day and month names in the book's language.
+  const todaysDate = () => formatDate(new Date(), settings.dateFormat, app.book?.language || 'en');
+  setDateText(todaysDate);
   app.editor = createEditor(els.editorMount, {
+    dateText: () => todaysDate(),
     spell: {
       enabled: () => spellKinds().size > 0, dialect: () => settings.spellDialect || 'american', kinds: spellKinds,
       auto: () => liveKinds().size > 0,
@@ -771,7 +777,7 @@ function applyPreviewHidden() {
 }
 function togglePreview(force) {
   previewHidden = force != null ? !force : !previewHidden;
-  try { localStorage.setItem('lutefisk.previewHidden.book', previewHidden ? '1' : '0'); } catch { /* ignore */ }
+  try { localStorage.setItem('mybookeditor.previewHidden.book', previewHidden ? '1' : '0'); } catch { /* ignore */ }
   applyPreviewHidden();
   if (!previewHidden) { fullPrint = true; app.device.build(); schedulePreview(false, true); }
 }
@@ -836,7 +842,7 @@ function focusSearch() {
 }
 
 /* ---- show / hide the binder, editor and preview. A hidden pane leaves a slim rail to bring it back. */
-const panes = (() => { try { return { binder: true, editor: true, preview: true, ...JSON.parse(localStorage.getItem('lutefisk.panes') || '{}') }; } catch { return { binder: true, editor: true, preview: true }; } })();
+const panes = (() => { try { return { binder: true, editor: true, preview: true, ...JSON.parse(localStorage.getItem('mybookeditor.panes') || '{}') }; } catch { return { binder: true, editor: true, preview: true }; } })();
 if (!panes.editor && !panes.preview) panes.editor = true;
 function paneRail(which, label, ic) {
   return h('button', { class: 'pane-rail', title: `Show the ${label.toLowerCase()}`, 'aria-label': `Show the ${label.toLowerCase()}`, onclick: () => setPane(which, true) }, icon(ic, 16), h('span', {}, label));
@@ -886,7 +892,7 @@ function setPane(which, on) {
   // Never hide both the editor and the preview.
   if (!on && which === 'editor' && !panes.preview) panes.preview = true;
   if (!on && which === 'preview' && !panes.editor) panes.editor = true;
-  try { localStorage.setItem('lutefisk.panes', JSON.stringify(panes)); } catch { /* ignore */ }
+  try { localStorage.setItem('mybookeditor.panes', JSON.stringify(panes)); } catch { /* ignore */ }
   applyPanes();
 }
 function toggleSidebar() { setPane('binder', !panes.binder); }
@@ -1047,9 +1053,9 @@ function openCast(select, { keepPlace = false } = {}) {
 }
 
 /* ---- character names highlighted in the text (on unless you turn it off) */
-const charHighlights = () => { try { return localStorage.getItem('lutefisk.charHighlights') !== 'off'; } catch { return true; } };
+const charHighlights = () => { try { return localStorage.getItem('mybookeditor.charHighlights') !== 'off'; } catch { return true; } };
 function setCharHighlights(on) {
-  try { localStorage.setItem('lutefisk.charHighlights', on ? 'on' : 'off'); } catch { /* storage unavailable */ }
+  try { localStorage.setItem('mybookeditor.charHighlights', on ? 'on' : 'off'); } catch { /* storage unavailable */ }
   app.editor?.refreshCharacters?.();
   toast(on ? 'Character names are marked — point at one to open it' : 'Character names are no longer marked', 'ok', 1800);
 }
@@ -1103,7 +1109,7 @@ async function importCast(anchor, done) {
 }
 function openPlotBoard(view) {
   if (!app.book) return;
-  if (view) { try { localStorage.setItem('lutefisk.plotView', view); } catch { /* ignore */ } }
+  if (view) { try { localStorage.setItem('mybookeditor.plotView', view); } catch { /* ignore */ } }
   openPlot(storyCtx({
     sources: () => {
       flushSerialize();
@@ -1543,7 +1549,7 @@ function refreshSidebar() {
   const total = enabledSections().reduce((n, s) => n + (SECTION_TYPES[s.type].generated ? 0 : countWords(app.contents[s.id])), 0);
   sb.append(h('div', { class: 'sb-foot' }, `${total.toLocaleString()} words`));
   els.docTitle.textContent = book.title || 'Untitled';
-  document.title = `${book.title || 'Untitled'} — Lutefisk Book Editor`;
+  document.title = `${book.title || 'Untitled'} — My Book Editor`;
   drawAuditBtn();
   drawBinBtn();
   auditSoon();
@@ -2079,7 +2085,7 @@ function ensureScenes(chapter, split) {
 }
 
 /* ---- per-chapter / per-scene activity: created, updated, time spent, words per day.
-   Stored in lutefisk.yaml next to each section so it travels with the book. */
+   Stored in book.yaml next to each section so it travels with the book. */
 const ACTIVE_GAP = 90000;
 const lastEdit = new Map();
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -2132,7 +2138,7 @@ function sceneActions(anchor) {
   const found = findScene(app.currentId);
   const chapter = found?.chapter || currentSection();
   if (!chapter) return;
-  const mod = window.lutefisk.platform === 'darwin' ? '⌥⌘' : 'Ctrl+Alt+';
+  const mod = window.myBookEditor.platform === 'darwin' ? '⌥⌘' : 'Ctrl+Alt+';
   const items = [];
   if (found) {
     items.push(
@@ -2826,8 +2832,8 @@ async function openResearchHub() {
 }
 
 /* ---- binder groups you've folded away, remembered on this computer */
-const collapsedGroups = new Set((() => { try { return JSON.parse(localStorage.getItem('lutefisk.binderCollapsed') || '[]'); } catch { return []; } })());
-function saveCollapsed() { try { localStorage.setItem('lutefisk.binderCollapsed', JSON.stringify([...collapsedGroups])); } catch { /* storage unavailable */ } }
+const collapsedGroups = new Set((() => { try { return JSON.parse(localStorage.getItem('mybookeditor.binderCollapsed') || '[]'); } catch { return []; } })());
+function saveCollapsed() { try { localStorage.setItem('mybookeditor.binderCollapsed', JSON.stringify([...collapsedGroups])); } catch { /* storage unavailable */ } }
 
 /* ---- Recycle Bin */
 /**
@@ -3348,7 +3354,7 @@ function schedulePreview(fromEditor = false, jump = false) {
 /** Run something that mustn't break typing or the preview; a problem is logged and shown once. */
 function safely(fn, what) {
   try { return fn(); } catch (err) {
-    console.error(`[lutefisk] ${what}:`, err);
+    console.error(`[my-book-editor] ${what}:`, err);
     const key = `${what}|${err?.message}`;
     const shownErrors = (safely.seen ||= new Set());
     if (!shownErrors.has(key)) { shownErrors.add(key); toast(`Something went wrong (${what}): ${err?.message || err}`, 'error', 6000); }
@@ -3358,7 +3364,7 @@ function safely(fn, what) {
 /** The preview, kept alive: if the e-book scroll view fails, it falls back to page turns. */
 function safePreview() {
   try { renderPreview(); } catch (err) {
-    console.error('[lutefisk] preview:', err);
+    console.error('[my-book-editor] preview:', err);
     if (app.view === 'device' && app.device?.scrolling) {
       app.device.setScrolling(false, { quiet: true });
       try { renderPreview(); toast(`The scroll view hit a problem, so the preview is back to page turns (${err?.message || err})`, 'error', 7000); return; } catch (err2) { err = err2; }
@@ -3441,9 +3447,9 @@ function renderPreview() {
 }
 
 /** Template browsing: example text by default; Live (a saved choice) shows your own book. */
-app.templateLive = () => { try { return localStorage.getItem('lutefisk.tplLive') === '1'; } catch { return false; } };
+app.templateLive = () => { try { return localStorage.getItem('mybookeditor.tplLive') === '1'; } catch { return false; } };
 app.setTemplateLive = (on) => {
-  try { localStorage.setItem('lutefisk.tplLive', on ? '1' : '0'); } catch { /* ignore */ }
+  try { localStorage.setItem('mybookeditor.tplLive', on ? '1' : '0'); } catch { /* ignore */ }
   if (app.tplBrowsing) app.setTemplateBrowsing(true);
 };
 app.setTemplateBrowsing = (on) => {
@@ -3547,7 +3553,7 @@ function loadBookData(data) {
   // Leaving a book: its stopwatch time for today is saved before the next book opens.
   if (app.book) safely(() => app.goals.stopwatchStop(), 'stopwatch');
   if (data.book?.kind && data.book.kind !== 'book') {
-    toast('That project isn’t a book. This version of Lutefisk Book Editor opens books only.', 'error', 6000);
+    toast('That project isn’t a book. This version of My Book Editor opens books only.', 'error', 6000);
     return;
   }
   mode = 'book';

@@ -161,7 +161,7 @@ export function createDevicePreview(host, app) {
   const progress = h('div', { class: 'pg-progress' }, h('i'));
   const pager = h('div', { class: 'pager' }, tocBtn, firstBtn, prevBtn, h('div', { class: 'pg-mid' }, pageLbl, progress), nextBtn, lastBtn); // |‹ the front cover · ‹ › · ›| the back cover
 
-  const mag = magnifier('lutefisk.deviceZoom', () => fit());
+  const mag = magnifier('mybookeditor.deviceZoom', () => fit());
   // Drop caps: Off, two lines or three lines. The size is shared with print.
   const dcBtn = h('button', { class: 'chip-toggle', title: 'Drop caps in e-books', 'aria-haspopup': 'menu', onclick: () => {
     const cur = ebookDropCaps(app.book) ? dropCapLines(app.book) : 0;

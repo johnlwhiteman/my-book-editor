@@ -2,21 +2,21 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "lutefisk-book-editor@1.0.0",
-  "documentNamespace": "http://spdx.org/spdxdocs/lutefisk-book-editor-1.0.0-604fa146-43dd-4cef-a480-88f9542f34df",
+  "name": "my-book-editor@1.0.0",
+  "documentNamespace": "http://spdx.org/spdxdocs/my-book-editor-1.0.0-7d7256b1-2521-4511-9bc4-572803a34d4e",
   "creationInfo": {
-    "created": "2026-11-27T05:27:01.890Z",
+    "created": "2026-12-02T14:25:34.633Z",
     "creators": [
       "Tool: npm/cli-10.9.9"
     ]
   },
   "documentDescribes": [
-    "SPDXRef-Package-lutefisk-book-editor-1.0.0"
+    "SPDXRef-Package-my-book-editor-1.0.0"
   ],
   "packages": [
     {
-      "name": "lutefisk-book-editor",
-      "SPDXID": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "name": "my-book-editor",
+      "SPDXID": "SPDXRef-Package-my-book-editor-1.0.0",
       "versionInfo": "1.0.0",
       "packageFileName": "",
       "description": "Local-first book writing and formatting studio with live device previews.",
@@ -29,7 +29,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/lutefisk-book-editor@1.0.0"
+          "referenceLocator": "pkg:npm/my-book-editor@1.0.0"
         }
       ]
     },
@@ -730,84 +730,12 @@
       ]
     },
     {
-      "name": "@types/linkify-it",
-      "SPDXID": "SPDXRef-Package-types.linkify-it-5.0.0",
-      "versionInfo": "5.0.0",
-      "packageFileName": "node_modules/@types/linkify-it",
-      "description": "TypeScript definitions for linkify-it",
-      "downloadLocation": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
-      "filesAnalyzed": false,
-      "homepage": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/linkify-it",
-      "licenseDeclared": "MIT",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40types/linkify-it@5.0.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "b150c0e7ccc0c3879601f7ca39a407e7fe63dd779acae9330e4f9ec12b27bf7a78c891191c20b330389933c7b4394ad1be6a4667ce637f8c831e41ec80136bf5"
-        }
-      ]
-    },
-    {
-      "name": "@types/markdown-it",
-      "SPDXID": "SPDXRef-Package-types.markdown-it-14.2.0",
-      "versionInfo": "14.2.0",
-      "packageFileName": "node_modules/@types/markdown-it",
-      "description": "TypeScript definitions for markdown-it",
-      "downloadLocation": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.2.0.tgz",
-      "filesAnalyzed": false,
-      "homepage": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/markdown-it",
-      "licenseDeclared": "MIT",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40types/markdown-it@14.2.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "368436c8694b5a3e30a7132cf9362644a937b610eb43deda82beec16a7cbb0096fa12f12350b93ae539b845a86f62ba0753b60384f63a49e8534ce191ac6b9c5"
-        }
-      ]
-    },
-    {
-      "name": "@types/mdurl",
-      "SPDXID": "SPDXRef-Package-types.mdurl-2.0.0",
-      "versionInfo": "2.0.0",
-      "packageFileName": "node_modules/@types/mdurl",
-      "description": "TypeScript definitions for mdurl",
-      "downloadLocation": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
-      "filesAnalyzed": false,
-      "homepage": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mdurl",
-      "licenseDeclared": "MIT",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40types/mdurl@2.0.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "4467608d05196dae69e90105015c763866fcad00cbfdc3d11bb1a279d47331c275b589d400d0677236d20753511b06ef8dc3de8a4440073da7b21c8f9356e15a"
-        }
-      ]
-    },
-    {
       "name": "@types/node",
-      "SPDXID": "SPDXRef-Package-types.node-26.6.6",
-      "versionInfo": "26.6.6",
+      "SPDXID": "SPDXRef-Package-types.node-26.6.11",
+      "versionInfo": "26.6.11",
       "packageFileName": "node_modules/@types/node",
       "description": "TypeScript definitions for node",
-      "downloadLocation": "https://registry.npmjs.org/@types/node/-/node-26.6.6.tgz",
+      "downloadLocation": "https://registry.npmjs.org/@types/node/-/node-26.6.11.tgz",
       "filesAnalyzed": false,
       "homepage": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node",
       "licenseDeclared": "MIT",
@@ -815,13 +743,13 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40types/node@26.6.6"
+          "referenceLocator": "pkg:npm/%40types/node@26.6.11"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "333423fbc2b1dd7238d0e994004e90a21e7c64c36cb4d34cc27da77dddea5ac7deee70cd4aa24dcdeb389e3873e801f0ad21ce7df48bc1753ac9be3be10e1aa2"
+          "checksumValue": "b94c90d972c4cfe117877e25992dc684aae4aa7ffc154eca522291a64df8ec0b766e69cc556b2ce39cb3f1be051bfb54b66575b55ffe4d59084c8b4f44ec9e79"
         }
       ]
     },
@@ -875,11 +803,11 @@
     },
     {
       "name": "docx",
-      "SPDXID": "SPDXRef-Package-docx-9.15.3",
-      "versionInfo": "9.15.3",
+      "SPDXID": "SPDXRef-Package-docx-9.16.2",
+      "versionInfo": "9.16.2",
       "packageFileName": "node_modules/docx",
       "description": "Easily generate .docx files with JS/TS with a nice declarative API. Works for Node and on the Browser.",
-      "downloadLocation": "https://registry.npmjs.org/docx/-/docx-9.15.3.tgz",
+      "downloadLocation": "https://registry.npmjs.org/docx/-/docx-9.16.2.tgz",
       "filesAnalyzed": false,
       "homepage": "https://docx.js.org",
       "licenseDeclared": "MIT",
@@ -887,23 +815,23 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/docx@9.15.3"
+          "referenceLocator": "pkg:npm/docx@9.16.2"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "dc59d4e8ae5cbaf1971009f6e3286f3f799fad9d46f24f7e847f294950d8b0c47e98699f2bfb74351e40c28310a1d9da6b1891b767be4af7247df7097bf36f4d"
+          "checksumValue": "7c07d2c07c6e64c69de1fddcf00e7c9804d922ff525786e6dab0c1a051ef51a19d793d3a4af2692d8d10f9e240bc23429c821242bd479aeef8d32f375896bbef"
         }
       ]
     },
     {
       "name": "dompurify",
-      "SPDXID": "SPDXRef-Package-dompurify-3.4.17",
-      "versionInfo": "3.4.17",
+      "SPDXID": "SPDXRef-Package-dompurify-3.5.1",
+      "versionInfo": "3.5.1",
       "packageFileName": "node_modules/dompurify",
       "description": "DOMPurify is a DOM-only, super-fast, uber-tolerant XSS sanitizer for HTML, MathML and SVG. It runs as JavaScript and works in all modern browsers, as well as in Node.js (via jsdom). DOMPurify is written by security people who have vast background in web attacks and XSS. Fear not.",
-      "downloadLocation": "https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz",
+      "downloadLocation": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz",
       "filesAnalyzed": false,
       "homepage": "https://github.com/cure53/DOMPurify",
       "licenseDeclared": "(MPL-2.0 OR Apache-2.0)",
@@ -911,13 +839,13 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/dompurify@3.4.17"
+          "referenceLocator": "pkg:npm/dompurify@3.5.1"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "07fa52958547439f24a88483ff20e3b89d727f3237e26d60178940a1dd9bc1246188de0ae429771fc01fee1a81d8f9932fdd75b5d12e7679d79f9167851a33d3"
+          "checksumValue": "f5f45333440985a483cd1db2e189b9f405b7277c2f348b10ac54260e2942b04c4403f0da92cdade545e1ef9b44dfc3c1eeff12dbfdfe24fd544fcf59a3d62f12"
         }
       ]
     },
@@ -1211,11 +1139,11 @@
     },
     {
       "name": "prosemirror-history",
-      "SPDXID": "SPDXRef-Package-prosemirror-history-1.5.1",
-      "versionInfo": "1.5.1",
+      "SPDXID": "SPDXRef-Package-prosemirror-history-1.5.2",
+      "versionInfo": "1.5.2",
       "packageFileName": "node_modules/prosemirror-history",
       "description": "Undo history for ProseMirror",
-      "downloadLocation": "https://registry.npmjs.org/prosemirror-history/-/prosemirror-history-1.5.1.tgz",
+      "downloadLocation": "https://registry.npmjs.org/prosemirror-history/-/prosemirror-history-1.5.2.tgz",
       "filesAnalyzed": false,
       "homepage": "NOASSERTION",
       "licenseDeclared": "MIT",
@@ -1223,37 +1151,37 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/prosemirror-history@1.5.1"
+          "referenceLocator": "pkg:npm/prosemirror-history@1.5.2"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "a279709ea2af82d160eacad93a60ce021940cb51481d0a4e131391c9b5f44be0ef25ea44e6d3c02eb07d8867adff6b2aaaaade9529c1d743a888e26a02fbb60c"
+          "checksumValue": "fd5088f4e50f4faf4fcf3a0a98b27ac4b4e43025e6a6dfccebfb4e95cb51e438d20229e7898823930e80a3f39b9aafdfe661b972c4d08ba6bd0168701552d234"
         }
       ]
     },
     {
       "name": "prosemirror-inputrules",
-      "SPDXID": "SPDXRef-Package-prosemirror-inputrules-1.5.1",
-      "versionInfo": "1.5.1",
+      "SPDXID": "SPDXRef-Package-prosemirror-inputrules-1.7.0",
+      "versionInfo": "1.7.0",
       "packageFileName": "node_modules/prosemirror-inputrules",
       "description": "Automatic transforms on text input for ProseMirror",
-      "downloadLocation": "https://registry.npmjs.org/prosemirror-inputrules/-/prosemirror-inputrules-1.5.1.tgz",
+      "downloadLocation": "https://registry.npmjs.org/prosemirror-inputrules/-/prosemirror-inputrules-1.7.0.tgz",
       "filesAnalyzed": false,
-      "homepage": "https://github.com/prosemirror/prosemirror-inputrules#readme",
+      "homepage": "NOASSERTION",
       "licenseDeclared": "MIT",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/prosemirror-inputrules@1.5.1"
+          "referenceLocator": "pkg:npm/prosemirror-inputrules@1.7.0"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "ef08f8b8c8ca69758043508383137336d47d025b2ec331df7451f5ca01070362871760ce11a5e5d4225f34f00a0a0f6a344878aee9bdef940b6828903f263a17"
+          "checksumValue": "f28b1b8a3a930fd06d1566ed59bac9e3bcefc30882e3ff98f7ddd5cc22916233f0de32be0a2c6f46516eed4813ea6131a8f9eed7658e87e205f65ebddb5bea84"
         }
       ]
     },
@@ -1283,11 +1211,11 @@
     },
     {
       "name": "prosemirror-markdown",
-      "SPDXID": "SPDXRef-Package-prosemirror-markdown-1.13.9",
-      "versionInfo": "1.13.9",
+      "SPDXID": "SPDXRef-Package-prosemirror-markdown-1.14.0",
+      "versionInfo": "1.14.0",
       "packageFileName": "node_modules/prosemirror-markdown",
       "description": "ProseMirror Markdown integration",
-      "downloadLocation": "https://registry.npmjs.org/prosemirror-markdown/-/prosemirror-markdown-1.13.9.tgz",
+      "downloadLocation": "https://registry.npmjs.org/prosemirror-markdown/-/prosemirror-markdown-1.14.0.tgz",
       "filesAnalyzed": false,
       "homepage": "NOASSERTION",
       "licenseDeclared": "MIT",
@@ -1295,133 +1223,13 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/prosemirror-markdown@1.13.9"
+          "referenceLocator": "pkg:npm/prosemirror-markdown@1.14.0"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "a8023723d61db635878d308112b734f22bebdb8292ad48dc4e1e5d627702c4533e252d36913d221de5988cedf9c5e4cfc2de6df2b845ade95ec17857cf5e9665"
-        }
-      ]
-    },
-    {
-      "name": "argparse",
-      "SPDXID": "SPDXRef-Package-argparse-2.0.1",
-      "versionInfo": "2.0.1",
-      "packageFileName": "node_modules/prosemirror-markdown/node_modules/argparse",
-      "description": "CLI arguments parser. Native port of python's argparse.",
-      "downloadLocation": "https://registry.npmjs.org/argparse/-/argparse-2.0.1.tgz",
-      "filesAnalyzed": false,
-      "homepage": "https://github.com/nodeca/argparse#readme",
-      "licenseDeclared": "Python-2.0",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/argparse@2.0.1"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "f3ef56a9e6db173a57f4e47e59ae8edbd6ac22881e44ccdc1ad00835da4c1c7c80835d1fd3969215505b704a867ff3d7c35123019faadbf6c4060dc3beeacadd"
-        }
-      ]
-    },
-    {
-      "name": "entities",
-      "SPDXID": "SPDXRef-Package-entities-4.5.0",
-      "versionInfo": "4.5.0",
-      "packageFileName": "node_modules/prosemirror-markdown/node_modules/entities",
-      "description": "Encode & decode XML and HTML entities with ease & speed",
-      "downloadLocation": "https://registry.npmjs.org/entities/-/entities-4.5.0.tgz",
-      "filesAnalyzed": false,
-      "homepage": "https://github.com/fb55/entities#readme",
-      "licenseDeclared": "BSD-2-Clause",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/entities@4.5.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "5748631f87463e1f40a39a74328458e8156ab700a3873eaf2392d3f00279e47fb883dff8bdb1f1d48e787d2d17b9c94b8431c0acf40288c8c3c6368bf1f3f187"
-        }
-      ]
-    },
-    {
-      "name": "linkify-it",
-      "SPDXID": "SPDXRef-Package-linkify-it-5.0.2",
-      "versionInfo": "5.0.2",
-      "packageFileName": "node_modules/prosemirror-markdown/node_modules/linkify-it",
-      "description": "Links recognition library with FULL unicode support",
-      "downloadLocation": "https://registry.npmjs.org/linkify-it/-/linkify-it-5.0.2.tgz",
-      "filesAnalyzed": false,
-      "homepage": "https://github.com/markdown-it/linkify-it#readme",
-      "licenseDeclared": "MIT",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/linkify-it@5.0.2"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "38d4e6da308c0156638106bf172d6449c5ecb8ea05e4d3d3b28141744d4a548676bc087fafdf81aa8fb48c83420589dabd33d0673dfc43315399eefd10da0ddd"
-        }
-      ]
-    },
-    {
-      "name": "markdown-it",
-      "SPDXID": "SPDXRef-Package-markdown-it-14.3.3",
-      "versionInfo": "14.3.3",
-      "packageFileName": "node_modules/prosemirror-markdown/node_modules/markdown-it",
-      "description": "Markdown-it - modern pluggable markdown parser.",
-      "downloadLocation": "https://registry.npmjs.org/markdown-it/-/markdown-it-14.3.3.tgz",
-      "filesAnalyzed": false,
-      "homepage": "https://github.com/markdown-it/markdown-it#readme",
-      "licenseDeclared": "MIT",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/markdown-it@14.3.3"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "2fffed0c09234e324253aa4151205382cdca83822755a66e519a20fdbe95d7650a85c0d0ed2efcf3bee26db09a9d1131c0fb983f50990fb19dd9dc52cb519746"
-        }
-      ]
-    },
-    {
-      "name": "uc.micro",
-      "SPDXID": "SPDXRef-Package-uc.micro-2.1.0",
-      "versionInfo": "2.1.0",
-      "packageFileName": "node_modules/prosemirror-markdown/node_modules/uc.micro",
-      "description": "Micro subset of unicode data files for markdown-it projects.",
-      "downloadLocation": "https://registry.npmjs.org/uc.micro/-/uc.micro-2.1.0.tgz",
-      "filesAnalyzed": false,
-      "homepage": "https://github.com/markdown-it/uc.micro#readme",
-      "licenseDeclared": "MIT",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/uc.micro@2.1.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "0110c99a986676f524e86970ef2f434366c590a047c101cb8b696c687e8f3e6cff29af6c14e06c065ba8ce10e5b569a7bfdbbf705e91b7cef39d14cf57eca9fc"
+          "checksumValue": "bdf934f9325f2d7f8b8dafb0743accbd21bd02abc7c0b8e79e11497a19fc764669f4088caf288cf341144b6df0774115150b065466973e39399204fdc44be5e6"
         }
       ]
     },
@@ -1451,11 +1259,11 @@
     },
     {
       "name": "prosemirror-schema-list",
-      "SPDXID": "SPDXRef-Package-prosemirror-schema-list-1.6.0",
-      "versionInfo": "1.6.0",
+      "SPDXID": "SPDXRef-Package-prosemirror-schema-list-1.6.1",
+      "versionInfo": "1.6.1",
       "packageFileName": "node_modules/prosemirror-schema-list",
       "description": "List-related schema elements and commands for ProseMirror",
-      "downloadLocation": "https://registry.npmjs.org/prosemirror-schema-list/-/prosemirror-schema-list-1.6.0.tgz",
+      "downloadLocation": "https://registry.npmjs.org/prosemirror-schema-list/-/prosemirror-schema-list-1.6.1.tgz",
       "filesAnalyzed": false,
       "homepage": "NOASSERTION",
       "licenseDeclared": "MIT",
@@ -1463,13 +1271,13 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/prosemirror-schema-list@1.6.0"
+          "referenceLocator": "pkg:npm/prosemirror-schema-list@1.6.1"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "1b5b2b0ed6a7f95a969feaa9996163ffa8f462c679ccc53e6489465485b8d5ae491768c02378f37cc4569920019841f6428ab53e6006fe8da6b9c30c74b3ac2e"
+          "checksumValue": "4222ff4238025abfb7321ba49b8f04e5ddd7082f2554421a9e2c469176d6294cb10941b2e27b557df15aa66330438bf1859c3ef22ef5d7b5b637a152caac967c"
         }
       ]
     },
@@ -1523,11 +1331,11 @@
     },
     {
       "name": "prosemirror-transform",
-      "SPDXID": "SPDXRef-Package-prosemirror-transform-1.12.5",
-      "versionInfo": "1.12.5",
+      "SPDXID": "SPDXRef-Package-prosemirror-transform-1.12.7",
+      "versionInfo": "1.12.7",
       "packageFileName": "node_modules/prosemirror-transform",
       "description": "ProseMirror document transformations",
-      "downloadLocation": "https://registry.npmjs.org/prosemirror-transform/-/prosemirror-transform-1.12.5.tgz",
+      "downloadLocation": "https://registry.npmjs.org/prosemirror-transform/-/prosemirror-transform-1.12.7.tgz",
       "filesAnalyzed": false,
       "homepage": "NOASSERTION",
       "licenseDeclared": "MIT",
@@ -1535,23 +1343,23 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/prosemirror-transform@1.12.5"
+          "referenceLocator": "pkg:npm/prosemirror-transform@1.12.7"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "dc405764133887730ab96becf6c43b200d3fbfa8c2a82678c02d3c3c8bf36355524160cbf74284c9f8390b4131e765097ac7ff415a20c6fb81b1974a98b73735"
+          "checksumValue": "fdef3b71bc5c339589389acbd48accf6026a3b710af0b750a0fbecfabe2cb359513b9b7941eaa45344a5983bdc8ad0920d46e6f2cfccc5b041e9db38a58e9796"
         }
       ]
     },
     {
       "name": "prosemirror-view",
-      "SPDXID": "SPDXRef-Package-prosemirror-view-1.42.9",
-      "versionInfo": "1.42.9",
+      "SPDXID": "SPDXRef-Package-prosemirror-view-1.44.0",
+      "versionInfo": "1.44.0",
       "packageFileName": "node_modules/prosemirror-view",
       "description": "ProseMirror's view component",
-      "downloadLocation": "https://registry.npmjs.org/prosemirror-view/-/prosemirror-view-1.42.9.tgz",
+      "downloadLocation": "https://registry.npmjs.org/prosemirror-view/-/prosemirror-view-1.44.0.tgz",
       "filesAnalyzed": false,
       "homepage": "NOASSERTION",
       "licenseDeclared": "MIT",
@@ -1559,13 +1367,13 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/prosemirror-view@1.42.9"
+          "referenceLocator": "pkg:npm/prosemirror-view@1.44.0"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "6ca6dfcde2993aed87d89414d93689998bba101728af75671884788d1df571b12dd73b549df501e9b286575f9f27338976b55647eb51534db4f33337a10c78c0"
+          "checksumValue": "19aefcf3d0b40d8235008d33ce05c13551253d12e1e81dbe2bced72e3cdaf74066ff4d97c8419752bd209e56be39e7efee4aefa37548503c0cf981ca53dc46c6"
         }
       ]
     },
@@ -1741,292 +1549,282 @@
   "relationships": [
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DESCRIBES"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.alegreya-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.atkinson-hyperlegible-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.caveat-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.cinzel-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.cormorant-garamond-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.courier-prime-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.crimson-pro-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.eb-garamond-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.im-fell-english-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.inter-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.jetbrains-mono-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.lato-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.libre-baskerville-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.libre-caslon-text-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.literata-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.lora-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.merriweather-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.noto-serif-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.open-sans-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.opendyslexic-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.playfair-display-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.pt-serif-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.roboto-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.shippori-mincho-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.source-serif-4-5.3.1",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.spectral-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.stix-two-math-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.uncial-antiqua-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fontsource.unifrakturmaguntia-5.3.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-docx-9.15.3",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "spdxElementId": "SPDXRef-Package-docx-9.16.2",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-dompurify-3.4.17",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "spdxElementId": "SPDXRef-Package-dompurify-3.5.1",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fflate-0.8.3",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-harper.js-3.2.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-highlight.js-11.12.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-markdown-it-15.0.3",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-commands-1.7.2",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-dropcursor-1.8.4",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-gapcursor-1.4.1",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-history-1.5.1",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "spdxElementId": "SPDXRef-Package-prosemirror-history-1.5.2",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-inputrules-1.5.1",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "spdxElementId": "SPDXRef-Package-prosemirror-inputrules-1.7.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-keymap-1.2.3",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-markdown-1.13.9",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "spdxElementId": "SPDXRef-Package-prosemirror-markdown-1.14.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-model-1.25.13",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-schema-list-1.6.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "spdxElementId": "SPDXRef-Package-prosemirror-schema-list-1.6.1",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-state-1.4.4",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-tables-1.8.5",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.42.9",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.44.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-temml-0.14.0",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-yaml-2.9.1",
-      "relatedSpdxElement": "SPDXRef-Package-lutefisk-book-editor-1.0.0",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-types.linkify-it-5.0.0",
-      "relatedSpdxElement": "SPDXRef-Package-types.markdown-it-14.2.0",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-types.mdurl-2.0.0",
-      "relatedSpdxElement": "SPDXRef-Package-types.markdown-it-14.2.0",
+      "relatedSpdxElement": "SPDXRef-Package-my-book-editor-1.0.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-undici-types-8.9.0",
-      "relatedSpdxElement": "SPDXRef-Package-types.node-26.6.6",
+      "relatedSpdxElement": "SPDXRef-Package-types.node-26.6.11",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-types.node-26.6.6",
-      "relatedSpdxElement": "SPDXRef-Package-docx-9.15.3",
+      "spdxElementId": "SPDXRef-Package-types.node-26.6.11",
+      "relatedSpdxElement": "SPDXRef-Package-docx-9.16.2",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-fflate-0.8.3",
-      "relatedSpdxElement": "SPDXRef-Package-docx-9.15.3",
+      "relatedSpdxElement": "SPDXRef-Package-docx-9.16.2",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-nanoid-6.0.2",
-      "relatedSpdxElement": "SPDXRef-Package-docx-9.15.3",
+      "relatedSpdxElement": "SPDXRef-Package-docx-9.16.2",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-types.trusted-types-2.0.7",
-      "relatedSpdxElement": "SPDXRef-Package-dompurify-3.4.17",
+      "relatedSpdxElement": "SPDXRef-Package-dompurify-3.5.1",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF"
     },
     {
@@ -2075,7 +1873,7 @@
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
       "relatedSpdxElement": "SPDXRef-Package-prosemirror-commands-1.7.2",
       "relationshipType": "DEPENDENCY_OF"
     },
@@ -2090,12 +1888,12 @@
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.42.9",
+      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.44.0",
       "relatedSpdxElement": "SPDXRef-Package-prosemirror-dropcursor-1.8.4",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
       "relatedSpdxElement": "SPDXRef-Package-prosemirror-dropcursor-1.8.4",
       "relationshipType": "DEPENDENCY_OF"
     },
@@ -2115,38 +1913,38 @@
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.42.9",
+      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.44.0",
       "relatedSpdxElement": "SPDXRef-Package-prosemirror-gapcursor-1.4.1",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-state-1.4.4",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-history-1.5.1",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-history-1.5.2",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-history-1.5.1",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-history-1.5.2",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.42.9",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-history-1.5.1",
+      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.44.0",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-history-1.5.2",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-rope-sequence-1.3.4",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-history-1.5.1",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-history-1.5.2",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-state-1.4.4",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-inputrules-1.5.1",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-inputrules-1.7.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-inputrules-1.5.1",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-inputrules-1.7.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
@@ -2160,53 +1958,13 @@
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-markdown-it-14.3.3",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-markdown-1.13.9",
+      "spdxElementId": "SPDXRef-Package-markdown-it-15.0.3",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-markdown-1.14.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-model-1.25.13",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-markdown-1.13.9",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-types.markdown-it-14.2.0",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-markdown-1.13.9",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-uc.micro-2.1.0",
-      "relatedSpdxElement": "SPDXRef-Package-linkify-it-5.0.2",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-argparse-2.0.1",
-      "relatedSpdxElement": "SPDXRef-Package-markdown-it-14.3.3",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-entities-4.5.0",
-      "relatedSpdxElement": "SPDXRef-Package-markdown-it-14.3.3",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-linkify-it-5.0.2",
-      "relatedSpdxElement": "SPDXRef-Package-markdown-it-14.3.3",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-mdurl-2.1.0",
-      "relatedSpdxElement": "SPDXRef-Package-markdown-it-14.3.3",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-punycode.js-2.3.1",
-      "relatedSpdxElement": "SPDXRef-Package-markdown-it-14.3.3",
-      "relationshipType": "DEPENDENCY_OF"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-uc.micro-2.1.0",
-      "relatedSpdxElement": "SPDXRef-Package-markdown-it-14.3.3",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-markdown-1.14.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
@@ -2216,17 +1974,17 @@
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-model-1.25.13",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-schema-list-1.6.0",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-schema-list-1.6.1",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-schema-list-1.6.0",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-schema-list-1.6.1",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-state-1.4.4",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-schema-list-1.6.0",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-schema-list-1.6.1",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
@@ -2235,12 +1993,12 @@
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
       "relatedSpdxElement": "SPDXRef-Package-prosemirror-state-1.4.4",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.42.9",
+      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.44.0",
       "relatedSpdxElement": "SPDXRef-Package-prosemirror-state-1.4.4",
       "relationshipType": "DEPENDENCY_OF"
     },
@@ -2260,33 +2018,33 @@
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
       "relatedSpdxElement": "SPDXRef-Package-prosemirror-tables-1.8.5",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.42.9",
+      "spdxElementId": "SPDXRef-Package-prosemirror-view-1.44.0",
       "relatedSpdxElement": "SPDXRef-Package-prosemirror-tables-1.8.5",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-model-1.25.13",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-transform-1.12.5",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-transform-1.12.7",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-model-1.25.13",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-view-1.42.9",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-view-1.44.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
       "spdxElementId": "SPDXRef-Package-prosemirror-state-1.4.4",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-view-1.42.9",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-view-1.44.0",
       "relationshipType": "DEPENDENCY_OF"
     },
     {
-      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.5",
-      "relatedSpdxElement": "SPDXRef-Package-prosemirror-view-1.42.9",
+      "spdxElementId": "SPDXRef-Package-prosemirror-transform-1.12.7",
+      "relatedSpdxElement": "SPDXRef-Package-prosemirror-view-1.44.0",
       "relationshipType": "DEPENDENCY_OF"
     }
   ]

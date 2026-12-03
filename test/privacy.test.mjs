@@ -47,7 +47,7 @@ test('privacy: a whole book is written, saved, read, researched and exported wit
   lockNetwork();
   // The test novel: chapters, scenes, front and back matter, footnotes, citations, equations,
   // code, a table, verse, comments, characters, plot, research, goals…
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lutefisk-privacy-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mybookeditor-privacy-'));
   const bookDir = path.join(dir, 'The Teaspoon Admiral');
   execFileSync(process.execPath, [path.join(root, 'scripts', 'make-test-novel.mjs'), bookDir], { stdio: 'ignore' });
 

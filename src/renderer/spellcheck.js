@@ -1,6 +1,6 @@
 // Spelling and grammar, checked on this computer by Harper (harper.js,
 // Apache-2.0) — a fast, private checker compiled to WebAssembly. No text is
-// ever sent anywhere: the checker and its dictionary ship with Lutefisk.
+// ever sent anywhere: the checker and its dictionary ship with My Book Editor.
 //
 // The editor plugin underlines problems (red for spelling, blue for grammar
 // and style); click or right-click one for suggestions.
