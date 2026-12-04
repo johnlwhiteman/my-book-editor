@@ -1,29 +1,56 @@
 <p align="center"><img src="assets/icon-512.png" alt="" width="96"></p>
 <h1 align="center">My Book Editor</h1>
 
-<p align="center"><b>Write, design and publish a book on your own computer.</b><br>
+<p align="center"><b>Write books, journals and diaries, and screenplays, privately, on your own computer.</b><br>
 macOS · Windows · Linux · Free and open source</p>
 
-![The binder, the editor and a live Kindle preview](docs/screenshots/main.png)
-
-My Book Editor puts your manuscript and the finished book side by side. Organize chapters on the left, write in the middle, and see every page on the right as it will look on a Kindle, a phone or in print. Nothing leaves your computer.
+<p align="center"><img src="docs/screenshots/library.png" alt="The Library: a screenplay, a book and a journal" width="360"></p>
 
 > [!WARNING]
-> **Experimental and unsupported.** Provided as is, with no warranty and no promise of updates. Keep your own backups. See the [Disclaimer](#license-and-disclaimer).
+> **Experimental and unsupported.** Provided as is, with no warranty. Keep your own backups. See the [Disclaimer](#license-and-disclaimer).
 
-## What it does
+## Books
 
-- **Write**: styles, lists, tables, pictures, drawings, formulas, code, footnotes, citations, checkboxes, and **today's date** in one keystroke (⇧⌘D or Ctrl+Shift+D) in the text or a chapter title, which is handy for journals
-- **Organize**: a binder of chapters and scenes, front and back matter, labels, statuses and a Recycle Bin
-- **Check**: spelling, grammar and style as you type, margin comments, proofreader's marks, and an **Audit** before you publish
-- **Preview**: Kindle, Kobo, Nook, iPhone, iPad and Android drawn to scale, and the printed book as an open spread
-- **Design**: 96 black-and-white templates, including Journal and Diary, plus drop caps, ornaments and trim sizes
-- **Plan**: characters, a plot board, a timeline, index cards, research notes and a bibliography
-- **Track**: optional goals, a writing history and Insights
-- **Export**: EPUB, PDF, Word, RTF, MOBI, Markdown and plain text
-- **Make it yours**: skins, day and night, text size up to 200% and 16 interface languages
+![A novel in the editor, with a Kindle preview](docs/screenshots/book.png)
 
-Press **F1** in the app for help and a guided tour.
+- Binder of chapters and scenes, front and back matter
+- Live preview on Kindle, Kobo, iPhone and more, or as a printed spread
+- 95 templates, drop caps, ornaments, trim sizes
+- Characters, plot board, timeline, index cards, research
+- Spelling, grammar and a pre-publish **Audit**
+- Export EPUB, PDF, Word, RTF, MOBI, Markdown, text
+
+## Journals and diaries
+
+![A journal entry on ruled paper in a spiral notebook](docs/screenshots/journal.png)
+
+- Dated entries and titled sub-entries
+- Ruled, graph, engineering or plain paper; spiral, three-ring or unbound
+- A look per page: paper, colors, binding
+- Optional coffee stains, burns, tears and curled corners
+- Drawings, flowcharts, Mermaid diagrams, equations
+
+## Screenplays
+
+![A scene in the screenplay editor, with the PDF preview](docs/screenshots/screenplay.png)
+
+- Industry format: Courier 12, standard margins, page count
+- The preview is the real PDF, updated as you type, open at the scene you're writing
+- Type a new scene heading and it becomes a new scene in the binder
+- Every element: scene heading, action, character, dialogue, parenthetical, transition, shot, dual dialogue and more
+- Tab and Return pick the next element; names and places auto-complete; ⌘/ finds any element
+- Cast, timeline and index cards from the script
+- Script audit: headings, speeches, name spellings, length
+- Import Final Draft (.fdx), Fountain or a plain-text script (sorted into the right elements for you); export FDX, Fountain, PDF, Word, text
+- New to scripts? Press **F1 › Screenplays** for the parts of a screenplay
+
+## Try the samples
+
+```
+node scripts/make-test-novel.mjs       # The Teaspoon Admiral
+node scripts/make-test-journal.mjs     # I Was Promised Biscuits
+node scripts/make-test-screenplay.mjs  # Goose Class
+```
 
 ## Get started
 
@@ -34,7 +61,7 @@ npm ci      # once, takes a few minutes
 npm start   # every time
 ```
 
-Windows users should use Command Prompt (`cmd`), not PowerShell. To build a stand-alone app that runs without Node.js, run `npm run package:win`, `package:mac` or `package:linux`; it appears in `release/`. For a sample to play with, `node scripts/make-test-novel.mjs` writes a short test novel into `local/books`.
+Windows users should use Command Prompt (`cmd`), not PowerShell. To build a stand-alone app that runs without Node.js, run `npm run package:win`, `package:mac` or `package:linux`; it appears in `release/`.
 
 ## Your books
 

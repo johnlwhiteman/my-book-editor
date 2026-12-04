@@ -1,7 +1,7 @@
 // Microsoft Word (.docx) exporter. Maps the Markdown token stream to Word
 // paragraphs with real styles, footnotes, mirrored print margins, odd/even
 // running heads, a Word table of contents field and drop caps.
-import {
+import { PageOrientation,
   PageBreak, Table, TableRow, TableCell, WidthType, BorderStyle, ShadingType, CommentRangeStart, CommentRangeEnd, CommentReference,
   Document, Packer, Paragraph, TextRun, ImageRun, ExternalHyperlink, FootnoteReferenceRun, Header, Footer,
   AlignmentType, HeadingLevel, PageNumber, SectionType, TableOfContents, LevelFormat, DropCapType, FrameAnchorType,
@@ -475,7 +475,8 @@ export async function buildDocx({ dir, book, contents, rasterize }) {
         type: docSections.length === 0 ? SectionType.NEXT_PAGE : recto ? SectionType.ODD_PAGE : SectionType.NEXT_PAGE,
         titlePage: true,
         page: {
-          size: { width: Math.round(trim.w * TW), height: Math.round(trim.h * TW) },
+          // A landscape journal: every page turned sideways (docx swaps width and height).
+          size: { width: Math.round(trim.w * TW), height: Math.round(trim.h * TW), ...(book.kind === 'journal' && book.notebook?.orientation === 'landscape' ? { orientation: PageOrientation.LANDSCAPE } : {}) },
           margin: { top: Math.round(trim.top * TW), bottom: Math.round(trim.bottom * TW), left: Math.round(trim.inside * TW), right: Math.round(trim.outside * TW), header: Math.round(trim.top * TW * 0.5), footer: Math.round(trim.bottom * TW * 0.45) },
           pageNumbers: startsBody ? { start: 1, formatType: NumberFormat.DECIMAL } : isFront(s) && roman ? { formatType: NumberFormat.LOWER_ROMAN, ...(docSections.length === 0 ? { start: 1 } : {}) } : {},
         },

@@ -1,8 +1,10 @@
 // Side panels and dialogs: book settings, templates gallery, bibliography
 // manager, statistics dashboard and generated-section settings.
+import { coverStyle, isJournal, kindLabel } from '../shared/journal.js';
+import { isScreenplay } from '../shared/screenplay.js';
 import { titleCheckButton, recaseAll } from './title-check.js';
 import { TITLE_STYLES, bookTitleStyle } from '../shared/titlecase.js';
-import { h, icon, dialog, toast, setHtml, assetUrl, confirmDialog, segmented, generatedCover, debounce } from './ui.js';
+import { h, icon, dialog, toast, setHtml, assetUrl, confirmDialog, segmented, generatedCover, generatedBackCover, debounce } from './ui.js';
 import { templateById as tplById } from '../shared/templates.js';
 import { fontStack } from '../shared/fonts.js';
 import { TEMPLATES, templateCss, baseCss, withCasePrefs, sanitizeTemplate, setCustomTemplates } from '../shared/templates.js';
@@ -197,6 +199,8 @@ function confirmCover(rel, label, b, key) {
 
 export function openBookSettings(app, initialTab = 'general', { focus } = {}) {
   const b = app.book;
+  const J = isJournal(b); // a journal or diary: fewer details, no Style tab
+  const noun = kindLabel(b);
   const ch = () => { app.markDirty(); app.refreshAll(); };
   b.print ||= {};
   b.wordComments ??= true;
@@ -215,7 +219,7 @@ export function openBookSettings(app, initialTab = 'general', { focus } = {}) {
         img.style.cssText = coverImgCss(o, { x: 9, top: 8, bottom: 8 });
         frame.classList.toggle('ext-margins', o.extent === 'margins');
         inner = img;
-      } else inner = key === 'cover' ? generatedCover(b.title, b.author, fontStack(tplById(b.template).head), b.subtitle, b.coverTone) : h('div', { class: 'cover-empty' }, icon('image', 22), 'None');
+      } else inner = key === 'cover' ? generatedCover(b.title, b.author, fontStack(tplById(b.template).head), b.subtitle, b.coverTone, coverStyle(b)) : generatedBackCover(b.title, b.author, fontStack(tplById(b.template).head), String(b.description || '').trim(), b.coverTone, coverStyle(b));
       frame.replaceChildren(inner, h('div', { class: 'lib-spine' }));
     };
     const draw = () => {
@@ -258,41 +262,56 @@ export function openBookSettings(app, initialTab = 'general', { focus } = {}) {
     draw();
     return box;
   }
-  const desc = h('textarea', { rows: 4 });
+  const desc = h('textarea', { rows: 2, placeholder: 'A one-liner or so about the book (optional)' });
   desc.value = b.description || '';
   desc.addEventListener('input', () => { b.description = desc.value; app.markDirty(); });
   const kw = h('input', { type: 'text', placeholder: 'fantasy, adventure, coming of age' });
   kw.value = (b.keywords || []).join(', ');
   kw.addEventListener('input', () => { b.keywords = kw.value.split(',').map((x) => x.trim()).filter(Boolean); app.markDirty(); });
 
+  const SP = isScreenplay(b);
+  // A screenplay's details are its title page's.
+  const scriptGeneral = () => {
+    const sp = (b.screenplay ||= {});
+    const spInput = (k, ph, multi = false) => { const el = h(multi ? 'textarea' : 'input', multi ? { rows: 3, placeholder: ph } : { type: 'text', placeholder: ph }); el.value = sp[k] || ''; el.addEventListener('input', () => { sp[k] = el.value; ch(); }); return el; };
+    return h('div', { class: 'form-grid' },
+      field('Title', titleInput(app, b, 'title', ch)),
+      field('Credit', spInput('credit', 'Written by'), 'Above the writer’s name: “Written by”, “Screenplay by”, “Teleplay by”…'),
+      authorsField(b, ch),
+      field('Based on', spInput('basedOn', 'Based on the novel by … (optional)')),
+      field('Contact', spInput('contact', 'Your email, phone or agent', true), 'Bottom left of the title page.'),
+      field('Draft date', spInput('draftDate', 'e.g. First Draft, 2026/12/03'), 'Bottom right of the title page.'),
+      field('Logline', desc, 'A one-liner or so about the script (optional). Shown in your Library.'),
+      toggle(sp, 'sceneNumbers', 'Scene numbers', 'In both margins beside each scene heading, as in a shooting script.', ch));
+  };
   const tabs = {
-    general: () => h('div', { class: 'form-grid' },
+    general: () => (SP ? scriptGeneral() : h('div', { class: 'form-grid' },
       field('Title', titleInput(app, b, 'title', ch)),
       field('Subtitle', titleInput(app, b, 'subtitle', ch)),
       authorsField(b, ch),
-      field('Genre', genreSelect(() => b.genre, (g) => { if (g) b.genre = g; else delete b.genre; ch(); }), 'Also written into the e-book as its subject, so stores and libraries can shelve it.'),
-      field('Publisher', textInput(b, 'publisher', ch, { placeholder: 'Imprint name (optional)' })),
+      J ? null : field('Genre', genreSelect(() => b.genre, (g) => { if (g) b.genre = g; else delete b.genre; ch(); }), 'Also written into the e-book as its subject, so stores and libraries can shelve it.'),
+      J ? null : field('Publisher', textInput(b, 'publisher', ch, { placeholder: 'Imprint name (optional)' })),
       h('div', { class: 'row2' }, field('Year', textInput(b, 'year', ch, { type: 'number' })),
         field('Language', select(b, 'language', [['en', 'English'], ['en-GB', 'English (UK)'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['it', 'Italian'], ['pt', 'Portuguese'], ['nl', 'Dutch'], ['sv', 'Swedish'], ['pl', 'Polish']], ch))),
-      field('ISBN', textInput(b, 'isbn', ch, { placeholder: '978-…' }), 'Optional. Used as the EPUB identifier and on the copyright page.'),
-      field('Description', desc, 'Appears in e-book metadata and on the generated back cover.'),
-      field('Keywords', kw),
+      J ? null : field('ISBN', textInput(b, 'isbn', ch, { placeholder: '978-…' }), 'Optional. Used as the EPUB identifier and on the copyright page.'),
+      field('Logline', desc, 'A one-liner or so about the book (optional). Shown in your Library, on the generated back cover and in e-book metadata.'),
+      J ? null : field('Keywords', kw),
       toggle(b, 'codeHighlight', 'Syntax highlighting in code blocks', 'Colors plus bold and italic, so code still reads on black-and-white e-ink screens. Long lines wrap to fit small screens.', ch),
       toggle(b, 'wordComments', 'Include comments in Word export', 'Your comments and replies appear as real Word comments. They never appear in the e-book, PDF or print.', ch),
       blockLookFields(b, ch),
-      field('Equations in e-books', select(b, 'mathOutput', [['image', 'Images — every reader, including Kindle and Nook'], ['mathml', 'MathML — searchable and scalable (Apple Books, Kobo, Google Play, newer Kindles)']], ch), 'How LaTeX equations are written into the EPUB. The preview, print and PDF always typeset them directly. Word always uses images.')),
+      field('Equations in e-books', select(b, 'mathOutput', [['image', 'Images — every reader, including Kindle and Nook'], ['mathml', 'MathML — searchable and scalable (Apple Books, Kobo, Google Play, newer Kindles)']], ch), 'How LaTeX equations are written into the EPUB. The preview, print and PDF always typeset them directly. Word always uses images.'))),
     cover: () => h('div', { class: 'covers' },
-      h('p', { class: 'hint covers-note' }, 'The cover is the image on the outside of the book. The title page is a separate page inside the book, generated from the title, subtitle, author and publisher on the General tab.'),
-      coverPicker('cover', 'Front Cover', 'Recommended 1600 × 2560 px, JPEG or PNG. Shown on e-readers, in your library and as the first preview page.'),
-      coverPicker('backCover', 'Back Cover', 'Optional. Shown as the last preview page. Without one, the description is used.')),
+      h('p', { class: 'hint covers-note' }, SP ? 'The covers are the card stock around the script, shown in your Library. The title page is the first page of the script, made from the Title Page tab.' : 'The cover is the image on the outside of the book. The title page is a separate page inside the book, generated from the title, subtitle, author and publisher on the General tab.'),
+      coverPicker('cover', 'Front Cover', SP ? 'Optional. Without an image, a script cover with brass brads is made from the title and writer.' : 'Recommended 1600 × 2560 px, JPEG or PNG. Shown on e-readers, in your library and as the first preview page.'),
+      coverPicker('backCover', 'Back Cover', SP ? 'Optional. Without an image, the back of the same cover is made, with the logline on it.' : 'Optional. Shown as the last preview page. Without one, a back cover matching the front is made.')),
     chapters: () => h('div', { class: 'form-grid' },
       h('div', { class: 'row2' },
         field('Chapter word', textInput(b, 'chapterWord', ch)),
         field('Number style', select(b, 'chapterNumbering', [['', 'Template default'], ...CHAPTER_HEADINGS.filter(([k]) => k !== 'none')], ch))),
       field('Chapter heading', select(b, 'chapterHeading', [['', `Template default (${HEADING_MODES.find(([k]) => k === chapterHeadingMode({}, tplById(b.template)))[1].split(' —')[0].toLowerCase()})`], ...HEADING_MODES], ch), 'Applies to every chapter in this book, whichever template you use. New templates set their own default in the template designer.'),
-      toggle(b, 'dropCaps', 'Drop caps in e-books', 'Large initial letter at chapter openings in EPUB and the device preview.', ch),
-      field('Drop cap size', select(b, 'dropCapLines', [['3', 'Three lines tall'], ['2', 'Two lines tall']], ch), 'How many lines the large first letter spans, in every format.'),
-      toggle(b.print, 'dropCaps', 'Drop caps in print', 'Same, for the PDF, Word export and print preview. Individual chapters can be switched off in the editor.', ch),
+      J ? null : toggle(b, 'dropCaps', 'Drop caps in e-books', 'Large initial letter at chapter openings in EPUB and the device preview.', ch),
+      J ? null : field('Drop cap size', select(b, 'dropCapLines', [['3', 'Three lines tall'], ['2', 'Two lines tall']], ch), 'How many lines the large first letter spans, in every format.'),
+      J ? null : toggle(b.print, 'dropCaps', 'Drop caps in print', 'Same, for the PDF, Word export and print preview. Individual chapters can be switched off in the editor.', ch),
       field('Opening line of each chapter', select(b, 'firstLine', [['normal', 'Normal — exactly as typed'], ['smallcaps', 'Small capitals'], ['uppercase', 'All capitals'], ['template', 'As the template designs it']], ch)),
       (() => {
         const citeName = { apa: 'APA', mla: 'MLA', chicago: 'Chicago', ieee: 'IEEE' }[b.citationStyle || 'apa'] || 'APA';
@@ -355,16 +374,19 @@ export function openBookSettings(app, initialTab = 'general', { focus } = {}) {
         return field('Watermark', h('div', { class: 'row-inline wm-row' }, wm, strength), 'Printed faintly across every page of the print preview and the PDF. Leave it empty for none.');
       })()),
   };
-  const seg = segmented([{ value: 'general', label: 'General' }, { value: 'cover', label: 'Covers' }, { value: 'chapters', label: 'Chapters' }, { value: 'style', label: 'Style' }, { value: 'print', label: 'Print' }], initialTab,
+  // A journal: no Style or Print tab (citations, proofreading and the printed-book layout), and its chapters are entries.
+  const segTabs = SP ? [{ value: 'general', label: 'Title Page' }, { value: 'cover', label: 'Covers' }] : [{ value: 'general', label: 'General' }, { value: 'cover', label: 'Covers' }, { value: 'chapters', label: J ? 'Entries' : 'Chapters' }, ...(J ? [] : [{ value: 'style', label: 'Style' }, { value: 'print', label: 'Print' }])];
+  if (!segTabs.some((x) => x.value === initialTab)) initialTab = 'general';
+  const seg = segmented(segTabs, initialTab,
     (v) => pane.replaceChildren(tabs[v]()), { label: 'Settings section' });
   pane.replaceChildren(tabs[initialTab]());
   const backup = h('div', { class: 'bk-backup' },
-    h('div', {}, h('b', {}, 'Back up this book'), h('small', { class: 'hint' }, 'A .zip or a folder copy of the whole book, in the same folder or one you choose.')),
-    h('button', { type: 'button', class: 'btn small', onclick: () => { close(); app.backupBook(); } }, icon('download', 14), 'Back Up Book…'));
+    h('div', {}, h('b', {}, `Back up this ${noun.toLowerCase()}`), h('small', { class: 'hint' }, 'A .zip or a folder copy of the whole book, in the same folder or one you choose.')),
+    h('button', { type: 'button', class: 'btn small', onclick: () => { close(); app.backupBook(); } }, icon('download', 14), `Back Up ${noun}…`));
   const del = h('div', { class: 'bk-danger' },
-    h('div', {}, h('b', {}, 'Delete this book'), h('small', { class: 'hint' }, 'Moves the whole book folder to the Trash after you confirm. You can restore it from there.')),
-    h('button', { type: 'button', class: 'btn small danger', onclick: () => app.deleteOpenBook() }, icon('trash', 14), 'Delete Book…'));
-  const close = sheet('Book', h('div', {}, h('div', { class: 'tab-bar' }, seg), pane, backup, del), {});
+    h('div', {}, h('b', {}, `Delete this ${noun.toLowerCase()}`), h('small', { class: 'hint' }, 'Moves the whole book folder to the Trash after you confirm. You can restore it from there.')),
+    h('button', { type: 'button', class: 'btn small danger', onclick: () => app.deleteOpenBook() }, icon('trash', 14), `Delete ${noun}…`));
+  const close = sheet(noun, h('div', {}, h('div', { class: 'tab-bar' }, seg), pane, backup, del), {});
   // Opened from the binder's Front Cover or Back Cover: bring that cover into view and mark it.
   if (focus) requestAnimationFrame(() => {
     const slot = pane.querySelector(`.cover-slot[data-key="${focus}"]`);
@@ -388,7 +410,9 @@ function toggle(obj, key, label, hint, onChange) {
 export function allTemplates(app) {
   const mine = [...(app.book.customTemplates || []).map((t) => sanitizeTemplate(t)), ...myTemplates()].filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i);
   const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-  return { mine: mine.sort(byName), all: [...mine, ...TEMPLATES].sort(byName) };
+  // A book isn't offered the Journal designs (unless it already uses one); a journal gets them all.
+  const fits = (t) => app.book?.kind === 'journal' || t.category !== 'Journal' || t.id === app.book?.template;
+  return { mine: mine.sort(byName), all: [...mine, ...TEMPLATES.filter(fits)].sort(byName) };
 }
 /** Use a template for this book now (a custom one is copied into the book so it travels with it). */
 export async function applyTemplate(app, t, { quiet = false } = {}) {
@@ -417,7 +441,7 @@ export function openTemplates(app) {
   const grid = h('div', { class: 'tpl-grid' });
   let close;
   const reopen = () => { close(); openTemplates(app); };
-  const cats = ['All', ...(mine.length ? ['My Templates'] : []), ...new Set(TEMPLATES.map((t) => t.category))];
+  const cats = ['All', ...(mine.length ? ['My Templates'] : []), ...new Set(all.filter((t) => !t.custom).map((t) => t.category))];
   let cat = 'All';
   const origins = new Set(); // 'new' (your own designs) and/or 'changed' (built-in designs you customized)
   const originChip = (value, label, title) => {

@@ -10,7 +10,7 @@ import { FONTS, fontStack } from '../shared/fonts.js';
 import { formatDate, DATE_FORMATS, DEFAULT_DATE_FORMAT } from '../shared/dates.js';
 
 const B = window.myBookEditor;
-export const settings = { autosave: true, autosaveSeconds: 5, rememberLastDir: true, libraryDir: '', backupDir: '', defaultLibraryDir: '', theme: 'system', skin: 'classic' };
+export const settings = { autosave: true, autosaveSeconds: 5, rememberLastDir: true, libraryDir: '', backupDir: '', defaultLibraryDir: '', theme: 'light', skin: 'classic' };
 const listeners = new Set();
 
 /** Skins: the look of the app (never the book). Each has a day and a night version. */
@@ -58,7 +58,7 @@ export function applyA11y(st = settings) {
   else document.documentElement.style.removeProperty('--editor-font');
 }
 /** Fonts for the editor: the bundled reading faces, plus the accessibility and typewriter faces. */
-export const EDITOR_FONTS = FONTS.filter((f) => f.pkg && (f.kind === 'serif' || f.kind === 'sans' || f.id === 'courier-prime'));
+export const EDITOR_FONTS = FONTS.filter((f) => f.pkg && ['serif', 'sans', 'mono', 'hand'].includes(f.kind));
 /** The three panes in the six possible orders, for Settings and menus. */
 export const PANE_ORDERS = [
   ['binder', 'editor', 'preview'], ['binder', 'preview', 'editor'], ['editor', 'preview', 'binder'],
@@ -126,13 +126,13 @@ const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 // The title-bar button steps through them in turn: Day → Night → System → Day.
 const THEME_CYCLE = { light: 'dark', dark: 'system', system: 'light' };
 const THEME_INFO = {
-  light: { icon: 'sun', name: 'Day' },
+  light: { icon: 'sun', name: 'Daylight' },
   dark: { icon: 'moon', name: 'Night' },
   system: { icon: 'system', name: 'System' },
 };
 export function themeButton() {
   const b = h('button', { class: 'tb-icon tb-theme', 'aria-label': 'Appearance' });
-  const cur = () => (THEME_INFO[settings.theme] ? settings.theme : 'system');
+  const cur = () => (THEME_INFO[settings.theme] ? settings.theme : 'light');
   const draw = () => {
     const t = cur(), next = THEME_CYCLE[t];
     b.replaceChildren(icon(THEME_INFO[t].icon, 18));
@@ -175,12 +175,14 @@ function spellSection(draw) {
         check('grammarLive', 'Check grammar as I type', 'Agreement, word choice, punctuation and more — underlined in blue.'),
         h('label', { class: 'st-row' }, h('span', {}, 'English'), dialect),
         check('spellStyle', 'Include style suggestions with grammar', 'Wordiness, repetition and readability — dotted in purple.'),
+        h('label', { class: 'st-row' }, h('span', {}, 'Spaces after a sentence'),
+          segmented([{ value: 'one', label: 'One space' }, { value: 'two', label: 'Two spaces' }], settings.sentenceSpacing === 'two' ? 'two' : 'one', (v) => update({ sentenceSpacing: v }).then(draw), { label: 'Spaces after a sentence' })),
         h('div', { class: 'st-row st-proof' }, h('span', {}, 'Your dictionary'),
           h('span', { class: 'st-proof-sum' }, dict.length ? `${dict.length} word${dict.length === 1 ? '' : 's'}` : 'No words yet'),
           h('button', { type: 'button', class: 'btn small', onclick: () => openDictionary(sheetFn, { get: () => settings.dictionary || [], save: (list) => update({ dictionary: list }).then(draw) }) }, icon('pen', 13), 'Edit Dictionary…')),
-        h('div', { class: 'st-row st-proof' }, h('span', {}, 'Rules'),
+        h('div', { class: 'st-row st-proof' }, h('span', {}, 'Grammar rules'),
           h('span', { class: 'st-proof-sum' }, changed ? `${changed} changed by you` : 'Harper’s defaults'),
-          h('button', { type: 'button', class: 'btn small', onclick: () => openRules(sheetFn, { get: () => settings.lintRules || {}, save: (r) => update({ lintRules: r }), dialect: settings.spellDialect || 'american' }) }, icon('check', 13), 'Choose Rules…')))));
+          h('button', { type: 'button', class: 'btn small', onclick: () => openRules(sheetFn, { get: () => settings.lintRules || {}, save: (r) => update({ lintRules: r }), dialect: settings.spellDialect || 'american' }) }, icon('check', 13), 'Edit Grammar Rules…')))));
 }
 
 /** Settings › Goals: show or hide writing goals everywhere. */
@@ -321,7 +323,7 @@ export function openSettings(sheet) {
         h('div', { class: 'st-ic' }, icon(isDark() ? 'moon' : 'sun', 18)),
         h('div', { class: 'st-main' },
           h('h3', {}, 'Appearance'),
-          segmented([{ value: 'system', label: 'System' }, { value: 'light', label: 'Day', icon: 'sun' }, { value: 'dark', label: 'Night', icon: 'moon' }], settings.theme || 'system', (v) => setTheme(v).then(() => setTimeout(draw, 50)), { label: 'Appearance' }),
+          segmented([{ value: 'system', label: 'System' }, { value: 'light', label: 'Daylight', icon: 'sun' }, { value: 'dark', label: 'Night', icon: 'moon' }], settings.theme || 'light', (v) => setTheme(v).then(() => setTimeout(draw, 50)), { label: 'Appearance' }),
           h('p', { class: 'hint' }, 'System follows your computer’s light or dark setting. The button in the title bar steps through Day, Night and System. Book previews keep their own page colors.'),
           h('h3', { class: 'st-sub' }, 'Skins'),
           skinPicker(draw),

@@ -1,6 +1,6 @@
 # My Book Editor 1.0.0 — Software Bill of Materials
 
-Generated 2026-12-02T14:25:35.491Z with `npm sbom` (npm 10.9.9).
+Generated 2026-12-04T05:46:46.967Z with `npm sbom` (npm 10.9.9).
 
 Machine-readable files:
 
@@ -11,10 +11,17 @@ Embedded runtime: **Electron 45.6.0** (Chromium + Node.js), downloaded from the 
 
 `npm audit`: info 0, low 0, moderate 0, high 0, critical 0, total 0.
 
-## Shipped in the application (63)
+## Shipped in the application (183)
 
 | Package | Version | License |
 |---|---|---|
+| @antfu/install-pkg | 2.1.0 | MIT |
+| @braintree/sanitize-url | 7.1.2 | MIT |
+| @chevrotain/cst-dts-gen | 13.2.0 | Apache-2.0 |
+| @chevrotain/gast | 13.2.0 | Apache-2.0 |
+| @chevrotain/regexp-to-ast | 13.2.0 | Apache-2.0 |
+| @chevrotain/types | 13.2.0 | Apache-2.0 |
+| @chevrotain/utils | 13.2.0 | Apache-2.0 |
 | @fontsource/alegreya | 5.3.0 | OFL-1.1 |
 | @fontsource/atkinson-hyperlegible | 5.3.0 | OFL-1.1 |
 | @fontsource/caveat | 5.3.0 | OFL-1.1 |
@@ -23,9 +30,12 @@ Embedded runtime: **Electron 45.6.0** (Chromium + Node.js), downloaded from the 
 | @fontsource/courier-prime | 5.3.0 | OFL-1.1 |
 | @fontsource/crimson-pro | 5.3.0 | OFL-1.1 |
 | @fontsource/eb-garamond | 5.3.0 | OFL-1.1 |
+| @fontsource/ibm-plex-mono | 5.3.0 | OFL-1.1 |
 | @fontsource/im-fell-english | 5.3.0 | OFL-1.1 |
+| @fontsource/indie-flower | 5.3.0 | OFL-1.1 |
 | @fontsource/inter | 5.3.0 | OFL-1.1 |
 | @fontsource/jetbrains-mono | 5.3.0 | OFL-1.1 |
+| @fontsource/kalam | 5.3.0 | OFL-1.1 |
 | @fontsource/lato | 5.3.0 | OFL-1.1 |
 | @fontsource/libre-baskerville | 5.3.0 | OFL-1.1 |
 | @fontsource/libre-caslon-text | 5.3.0 | OFL-1.1 |
@@ -35,29 +45,132 @@ Embedded runtime: **Electron 45.6.0** (Chromium + Node.js), downloaded from the 
 | @fontsource/noto-serif | 5.3.0 | OFL-1.1 |
 | @fontsource/open-sans | 5.3.0 | OFL-1.1 |
 | @fontsource/opendyslexic | 5.3.0 | OFL-1.1 |
+| @fontsource/patrick-hand | 5.3.0 | OFL-1.1 |
 | @fontsource/playfair-display | 5.3.0 | OFL-1.1 |
 | @fontsource/pt-serif | 5.3.0 | OFL-1.1 |
 | @fontsource/roboto | 5.3.0 | OFL-1.1 |
+| @fontsource/roboto-mono | 5.3.0 | OFL-1.1 |
+| @fontsource/shadows-into-light | 5.3.0 | OFL-1.1 |
 | @fontsource/shippori-mincho | 5.3.0 | OFL-1.1 |
 | @fontsource/source-serif-4 | 5.3.1 | OFL-1.1 |
 | @fontsource/spectral | 5.3.0 | OFL-1.1 |
 | @fontsource/stix-two-math | 5.3.0 | OFL-1.1 |
 | @fontsource/uncial-antiqua | 5.3.0 | OFL-1.1 |
 | @fontsource/unifrakturmaguntia | 5.3.0 | OFL-1.1 |
+| @iconify/types | 2.0.0 | MIT |
+| @iconify/utils | 3.1.7 | MIT |
+| @mermaid-js/parser | 2.0.1 | MIT |
+| @types/d3 | 7.4.3 | MIT |
+| @types/d3-array | 3.2.2 | MIT |
+| @types/d3-axis | 3.0.6 | MIT |
+| @types/d3-brush | 3.0.6 | MIT |
+| @types/d3-chord | 3.0.6 | MIT |
+| @types/d3-color | 3.1.3 | MIT |
+| @types/d3-contour | 3.0.6 | MIT |
+| @types/d3-delaunay | 6.0.4 | MIT |
+| @types/d3-dispatch | 3.0.7 | MIT |
+| @types/d3-drag | 3.0.7 | MIT |
+| @types/d3-dsv | 3.0.7 | MIT |
+| @types/d3-ease | 3.0.2 | MIT |
+| @types/d3-fetch | 3.0.7 | MIT |
+| @types/d3-force | 3.0.10 | MIT |
+| @types/d3-format | 3.0.4 | MIT |
+| @types/d3-geo | 3.1.1 | MIT |
+| @types/d3-hierarchy | 3.1.7 | MIT |
+| @types/d3-interpolate | 3.0.4 | MIT |
+| @types/d3-path | 3.1.1 | MIT |
+| @types/d3-polygon | 3.0.2 | MIT |
+| @types/d3-quadtree | 3.0.6 | MIT |
+| @types/d3-random | 3.0.4 | MIT |
+| @types/d3-scale | 4.0.9 | MIT |
+| @types/d3-scale-chromatic | 3.1.0 | MIT |
+| @types/d3-selection | 3.0.13 | MIT |
+| @types/d3-shape | 3.2.0 | MIT |
+| @types/d3-time | 3.0.4 | MIT |
+| @types/d3-time-format | 4.0.3 | MIT |
+| @types/d3-timer | 3.0.2 | MIT |
+| @types/d3-transition | 3.0.9 | MIT |
+| @types/d3-zoom | 3.0.9 | MIT |
+| @types/geojson | 7946.0.16 | MIT |
 | @types/node | 26.6.11 | MIT |
 | @types/trusted-types | 2.0.7 | MIT |
+| @upsetjs/venn.js | 2.0.0 | MIT |
 | argparse | 3.0.4 | PSF-2.0 |
+| chevrotain | 13.2.0 | Apache-2.0 |
+| commander | 7.2.0 | MIT |
+| commander | 15.1.0 | MIT |
+| cose-base | 1.0.3 | MIT |
+| cose-base | 2.2.0 | MIT |
+| cytoscape | 3.35.0 | MIT |
+| cytoscape-cose-bilkent | 4.1.0 | MIT |
+| cytoscape-fcose | 2.2.0 | MIT |
+| d3 | 7.9.2 | ISC |
+| d3-array | 3.2.5 | ISC |
+| d3-array | 2.12.1 | BSD-3-Clause |
+| d3-axis | 3.0.1 | ISC |
+| d3-brush | 3.0.1 | ISC |
+| d3-chord | 3.0.2 | ISC |
+| d3-color | 3.1.1 | ISC |
+| d3-contour | 4.0.3 | ISC |
+| d3-delaunay | 6.0.6 | ISC |
+| d3-dispatch | 3.0.2 | ISC |
+| d3-drag | 3.0.1 | ISC |
+| d3-dsv | 3.0.2 | ISC |
+| d3-ease | 3.0.2 | BSD-3-Clause |
+| d3-fetch | 3.0.2 | ISC |
+| d3-force | 3.0.1 | ISC |
+| d3-format | 3.1.3 | ISC |
+| d3-geo | 3.1.2 | ISC |
+| d3-hierarchy | 3.1.3 | ISC |
+| d3-interpolate | 3.0.2 | ISC |
+| d3-path | 3.1.1 | ISC |
+| d3-path | 1.0.9 | BSD-3-Clause |
+| d3-polygon | 3.0.2 | ISC |
+| d3-quadtree | 3.0.2 | ISC |
+| d3-random | 3.0.2 | ISC |
+| d3-sankey | 0.12.3 | BSD-3-Clause |
+| d3-scale | 4.0.3 | ISC |
+| d3-scale-chromatic | 3.1.1 | ISC |
+| d3-selection | 3.0.1 | ISC |
+| d3-shape | 1.3.7 | BSD-3-Clause |
+| d3-shape | 3.2.1 | ISC |
+| d3-time | 3.1.1 | ISC |
+| d3-time-format | 4.1.1 | ISC |
+| d3-timer | 3.0.2 | ISC |
+| d3-transition | 3.0.2 | ISC |
+| d3-zoom | 3.0.1 | ISC |
+| dagre-d3-es | 7.0.14 | MIT |
+| dayjs | 1.11.23 | MIT |
+| delaunator | 5.1.0 | ISC |
 | docx | 9.16.2 | MIT |
 | dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
+| elkjs | 0.12.2 | EPL-2.0 OR GPL-3.0-or-later |
 | entities | 8.1.0 | BSD-2-Clause |
+| es-toolkit | 1.53.2 | MIT |
 | fflate | 0.8.3 | MIT |
+| hachure-fill | 0.5.2 | MIT |
 | harper.js | 3.2.0 | Apache-2.0 |
 | highlight.js | 11.12.0 | BSD-3-Clause |
+| iconv-lite | 0.6.3 | MIT |
+| import-meta-resolve | 4.2.0 | MIT |
+| internmap | 1.0.1 | ISC |
+| internmap | 2.0.3 | ISC |
+| katex | 0.18.10 | MIT |
+| khroma | 2.1.0 |  |
+| layout-base | 2.0.1 | MIT |
+| layout-base | 1.0.2 | MIT |
 | linkify-it | 6.1.0 | MIT |
+| lodash-es | 4.18.1 | MIT |
 | markdown-it | 15.0.3 | MIT |
+| marked | 16.4.2 | MIT |
 | mdurl | 2.1.0 | MIT |
+| mermaid | 12.4.1 | MIT |
 | nanoid | 6.0.2 | MIT |
 | orderedmap | 2.1.1 | MIT |
+| package-manager-detector | 1.10.0 | MIT |
+| path-data-parser | 0.1.0 | MIT |
+| points-on-curve | 0.2.0 | MIT |
+| points-on-path | 0.2.1 | MIT |
 | prosemirror-commands | 1.7.2 | MIT |
 | prosemirror-dropcursor | 1.8.4 | MIT |
 | prosemirror-gapcursor | 1.4.1 | MIT |
@@ -72,8 +185,15 @@ Embedded runtime: **Electron 45.6.0** (Chromium + Node.js), downloaded from the 
 | prosemirror-transform | 1.12.7 | MIT |
 | prosemirror-view | 1.44.0 | MIT |
 | punycode.js | 2.3.1 | MIT |
+| robust-predicates | 3.0.3 | Unlicense |
 | rope-sequence | 1.3.4 | MIT |
+| roughjs | 4.6.6 | MIT |
+| rw | 1.3.3 | BSD-3-Clause |
+| safer-buffer | 2.1.2 | MIT |
+| stylis | 4.4.0 | MIT |
 | temml | 0.14.0 | MIT |
+| tinyexec | 1.4.0 | MIT |
+| ts-dedent | 2.3.0 | MIT |
 | uc.micro | 3.0.0 | MIT |
 | undici-types | 8.9.0 | MIT |
 | w3c-keyname | 2.2.8 | MIT |

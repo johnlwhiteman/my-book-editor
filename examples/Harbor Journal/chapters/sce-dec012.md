@@ -1,0 +1,1 @@
+The east window frames the lighthouse exactly. Surely on purpose.

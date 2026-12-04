@@ -1,4 +1,4 @@
-// 96 book design templates. Each template is a small set of typographic
+// 95 book design templates. Each template is a small set of typographic
 // decisions; css() turns it into concrete CSS (no custom properties, so the
 // same stylesheet works in older e-reader engines such as Kindle KF8).
 import { fontStack } from './fonts.js';
@@ -12,8 +12,8 @@ const T = (id, name, category, o) => ({
   titleItalic: false, titleCase: 'none', tracking: 0, sink: 7, ornament: '', rule: 'none',
   // Every built-in design is black and white: numbers, ornaments, scene breaks and drop caps are all ink.
   dropcap: 'drop', firstLine: 'smallcaps', accent: '#1f1f1f', heading: o.numbering === 'none' ? 'title' : 'both', ...o,
-  // Most designs use the classic * * * scene break; World & Heritage and Journal & Diary keep their own.
-  scene: ['World & Heritage', 'Journal & Diary'].includes(category) ? (o.scene ?? '* * *') : '* * *',
+  // Most designs use the classic * * * scene break; World & Heritage and Journal keep their own.
+  scene: ['World & Heritage', 'Journal'].includes(category) ? (o.scene ?? '* * *') : '* * *',
 });
 
 export const TEMPLATES = [
@@ -117,13 +117,10 @@ export const TEMPLATES = [
   T('victorian', 'Victorian', 'Fiction', { body: 'libre-baskerville', head: 'playfair', scale: 0.95, numbering: 'roman', numCase: 'upper', tracking: 0.12, titleItalic: true, titleSize: 1.8, ornament: '❦', scene: '❦', rule: 'double', dropcap: 'drop', firstLine: 'smallcaps' }),
   T('literary-modern', 'Literary Modern', 'Literary', { body: 'source-serif', head: 'source-serif', align: 'left', numbering: 'number-only', numSize: 1.6, numCase: 'none', titleItalic: true, titleSize: 1.5, scene: '◦', dropcap: 'none', firstLine: 'none', sink: 8 }),
 
-  // ---- Journal & Diary: entries named for their day (Insert › Today's Date fills in the title)
+  // ---- Journal: entries named however you like, often for their day (⇧⌘D puts in today's date)
   // Journal: a clean, practical log. The date is a short heading over a hairline rule, the entry
   // starts near the top of the page, and paragraphs are spaced rather than indented.
-  T('journal', 'Journal', 'Journal & Diary', { body: 'source-serif', head: 'inter', scale: 0.98, lh: 1.55, align: 'left', numbering: 'none', heading: 'title', titleSize: 1.15, titleWeight: 600, tracking: 0.06, rule: 'below', sink: 2.5, indent: 0, gap: 0.75, justify: false, scene: '—', dropcap: 'none', firstLine: 'none' }),
-  // Diary: quiet and personal. The date in italic, a small flourish beneath it, roomy lines and
-  // a soft three-dot break between thoughts written at different times of day.
-  T('diary', 'Diary', 'Journal & Diary', { body: 'lora', head: 'cormorant', scale: 1.02, lh: 1.7, align: 'left', numbering: 'none', heading: 'title', titleItalic: true, titleSize: 1.55, ornament: '~', rule: 'none', sink: 3, indent: 0, gap: 0.9, justify: false, scene: '·  ·  ·', dropcap: 'none', firstLine: 'none' }),
+  T('journal', 'Journal', 'Journal', { body: 'source-serif', head: 'inter', scale: 0.98, lh: 1.55, align: 'left', numbering: 'none', heading: 'title', titleSize: 1.15, titleWeight: 600, tracking: 0.06, rule: 'below', sink: 2.5, indent: 0, gap: 0.75, justify: false, scene: '—', dropcap: 'none', firstLine: 'none' }),
 ];
 
 /**
@@ -202,6 +199,7 @@ export function setCustomTemplates(list) {
 export const customTemplates = () => CUSTOM;
 
 export function templateById(id) {
+  if (id === 'diary') id = 'journal'; // the Diary design became part of Journal
   return CUSTOM.find((t) => t.id === id) || TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
 }
 

@@ -32,8 +32,16 @@ export const FONTS = [
   { id: 'lato', family: 'Lato', pkg: 'lato', kind: 'sans' },
   { id: 'atkinson', family: 'Atkinson Hyperlegible', pkg: 'atkinson-hyperlegible', kind: 'sans', note: 'Accessibility' },
   { id: 'opendyslexic', family: 'OpenDyslexic', pkg: 'opendyslexic', kind: 'sans', note: 'Accessibility (Kindle/Kobo option)' },
-  // Typewriter face (Courier metrics)
+  // Fixed-width faces
   { id: 'courier-prime', family: 'Courier Prime', pkg: 'courier-prime', kind: 'mono', note: 'Typewriter' },
+  { id: 'roboto-mono', family: 'Roboto Mono', pkg: 'roboto-mono', kind: 'mono' },
+  { id: 'ibm-plex-mono', family: 'IBM Plex Mono', pkg: 'ibm-plex-mono', kind: 'mono' },
+  // Handwritten faces
+  { id: 'caveat', family: 'Caveat', pkg: 'caveat', kind: 'hand' },
+  { id: 'patrick-hand', family: 'Patrick Hand', pkg: 'patrick-hand', kind: 'hand', note: 'Neat print' },
+  { id: 'kalam', family: 'Kalam', pkg: 'kalam', kind: 'hand' },
+  { id: 'indie-flower', family: 'Indie Flower', pkg: 'indie-flower', kind: 'hand' },
+  { id: 'shadows-into-light', family: 'Shadows Into Light', pkg: 'shadows-into-light', kind: 'hand' },
   // Device-native fonts (not redistributable; used if installed locally)
   { id: 'bookerly', family: 'Bookerly', kind: 'serif', system: true, fallback: 'Literata', note: 'Kindle default' },
   { id: 'georgia', family: 'Georgia', kind: 'serif', system: true, fallback: 'Merriweather', note: 'Kobo, Nook, Apple Books' },
@@ -53,7 +61,7 @@ export function fontById(id) {
 export function fontStack(id) {
   const f = fontById(id);
   if (!f) return "'Literata', Georgia, serif";
-  const generic = f.kind === 'sans' ? 'sans-serif' : 'serif';
+  const generic = { sans: 'sans-serif', mono: 'monospace', hand: 'cursive' }[f.kind] || 'serif';
   return f.system
     ? `'${f.family}', '${f.fallback}', ${generic}`
     : `'${f.family}', ${generic}`;

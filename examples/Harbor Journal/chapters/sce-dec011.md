@@ -1,0 +1,1 @@
+Sketched the plan from the stile. The door lines up with the causeway.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { renderMarkdown, extractFootnotes, markdownToPlain, safeAssetPath } from '../src/shared/markdown.js';
 import { formatEntry, parseName, fromCsl } from '../src/shared/citations.js';
 import { analyze, bookReport, countSyllables } from '../src/shared/stats.js';
-import { TEMPLATES, templateCss, sanitizeTemplate, setCustomTemplates } from '../src/shared/templates.js';
+import { TEMPLATES, templateCss, sanitizeTemplate, setCustomTemplates, templateById } from '../src/shared/templates.js';
 import { toStyle, analyzeTitle } from '../src/shared/titlecase.js';
 import { cleanBullet } from '../src/shared/markdown.js';
 import { buildText } from '../src/main/export-txt.js';
@@ -55,9 +55,9 @@ test('statistics', () => {
   assert.equal(r.totals.adverbCount, 1);
 });
 
-test('96 templates generate CSS', () => {
-  assert.equal(TEMPLATES.length, 96);
-  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 96);
+test('95 templates generate CSS', () => {
+  assert.equal(TEMPLATES.length, 95);
+  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 95);
   assert.ok(!TEMPLATES.some((t) => /sanskrit|devanagari|vedic|lotus|mantra/.test(t.id)));
   for (const t of TEMPLATES) assert.ok(templateCss(t, '.bk', { dropCaps: true }).includes('.bk .bk-title'));
 });
@@ -527,16 +527,146 @@ test('today’s date: default pattern, tokens, brackets and clean-up', () => {
   for (const f of DATE_FORMATS) assert.match(formatDate(d, f), /2026|26/);
 });
 
-test('built-in templates are black and white; Journal and Diary are dated-entry designs', () => {
+test('built-in templates are black and white; Journal is a dated-entry design', () => {
   for (const t of TEMPLATES) {
     assert.equal(t.accent, '#1f1f1f', `${t.id} has a color`);
     assert.doesNotMatch(templateCss(t, '.bk', { dropCaps: true }), /#(?!1f1f1f|111\b)[0-9a-f]{3,6}\b/i, `${t.id} CSS has a color`);
   }
-  for (const id of ['journal', 'diary']) {
-    const t = TEMPLATES.find((x) => x.id === id);
-    assert.equal(t.category, 'Journal & Diary');
-    assert.equal(t.numbering, 'none');
-    assert.equal(t.heading, 'title');
-    assert.equal(t.dropcap, 'none');
-  }
+  const t = TEMPLATES.find((x) => x.id === 'journal');
+  assert.equal(t.category, 'Journal');
+  assert.equal(t.numbering, 'none');
+  assert.equal(t.heading, 'title');
+  assert.equal(t.dropcap, 'none');
+  assert.equal(templateById('diary').id, 'journal');
+});
+
+import { journalBook, isJournal, kindLabel, sectionAllowed, coverStyle, journalWords, journalMenu, sameTitle } from '../src/shared/journal.js';
+
+test('journals: a title page and entries, nothing for publishing', () => {
+  const j = journalBook({ title: '', author: 'Ann' });
+  assert.equal(j.kind, 'journal');
+  assert.ok(isJournal(j));
+  assert.equal(kindLabel(j), 'Journal');
+  assert.equal(coverStyle(j), 'journal');
+  assert.equal(j.title, 'Untitled Journal');
+  assert.equal(j.template, 'journal');
+  assert.equal(j.chapterWord, 'Entry');
+  assert.equal(j.chapterHeading, 'title');
+  assert.deepEqual(j.goals, {});
+  const on = j.sections.filter((s) => s.enabled !== false);
+  assert.deepEqual(on.map((s) => s.type), ['title-page', 'chapter']);
+  assert.equal(on[1].title, ''); // (the app passes today's date)
+  assert.equal(journalBook({}, '2026/12/03').sections.find((s) => s.type === 'chapter').title, '2026/12/03');
+  for (const t of ['copyright', 'acknowledgments', 'about-author', 'dedication', 'bibliography']) assert.equal(sectionAllowed(j, t), false, t);
+  for (const t of ['title-page', 'toc', 'chapter']) assert.equal(sectionAllowed(j, t), true, t);
+  // A regular book is untouched by all of this.
+  const b = defaultBook({ title: 'B' });
+  assert.ok(!isJournal(b));
+  assert.equal(kindLabel(b), 'Book');
+  assert.equal(coverStyle(b), '');
+  assert.equal(sectionAllowed(b, 'copyright'), true);
+});
+
+test('journals: book words read as journal words; same-title check', () => {
+  assert.equal(journalWords('Combine Scenes into Chapter'), 'Combine Sub-entries into Entry');
+  assert.equal(journalWords('Delete a chapter from the book?'), 'Delete an entry from the journal?');
+  assert.equal(journalWords('Export the e-book'), 'Export the e-book');
+  const m = journalMenu([{ label: 'New Scene', submenu: [{ label: 'Scene Overview' }] }, '-', { header: 'Chapters' }]);
+  assert.equal(m[0].label, 'New Sub-entry');
+  assert.equal(m[0].submenu[0].label, 'Sub-entry Overview');
+  assert.equal(m[1], '-');
+  assert.equal(m[2].header, 'Entries');
+  assert.ok(sameTitle('2026/12/03', ' 2026/12/03 '));
+  assert.ok(!sameTitle('', ''));
+  assert.ok(!sameTitle('2026/12/03', '2026/12/04'));
+});
+
+import { joinScenes as joinParts } from '../src/shared/scenes.js';
+
+test('journal sub-entries join under their own headings; untitled text just follows', () => {
+  const scenes = [{ id: 'a', title: '' }, { id: 'b', title: 'Evening' }, { id: 'c', title: 'Late', exclude: true }];
+  const contents = { a: 'Rain all morning.', b: 'Ferries at dusk.', c: 'Hidden.' };
+  assert.equal(joinParts(scenes, contents, { headings: true }), 'Rain all morning.\n\n### Evening\n\nFerries at dusk.\n');
+  assert.equal(joinParts(scenes, contents, { headings: true, all: true }), 'Rain all morning.\n\n### Evening\n\nFerries at dusk.\n\n### Late\n\nHidden.\n');
+  // A book's scenes still get scene breaks.
+  assert.equal(joinParts(scenes, contents), 'Rain all morning.\n\n* * *\n\nFerries at dusk.\n');
+});
+
+import { entryPaper, paperLabel, newEntryPaper } from '../src/shared/journal.js';
+
+test('journal paper: each entry plain, ruled, graph or engineering; new ones start on the last choice', () => {
+  assert.equal(entryPaper({}), 'ruled');
+  assert.equal(entryPaper({ paper: 'graph' }), 'graph');
+  assert.equal(entryPaper({ paper: 'lined' }), 'ruled'); // anything unknown is ruled
+  assert.equal(paperLabel({ paper: 'plain' }), 'Plain');
+  assert.equal(paperLabel({ paper: 'eng5' }), 'Engineering 5×5');
+  assert.deepEqual(newEntryPaper({}), { paper: 'ruled' });
+  assert.deepEqual(newEntryPaper({ journalPaper: { paper: 'graph' } }), { paper: 'graph' });
+});
+
+import { capitalizeSentences } from '../src/shared/textcase.js';
+import { notebookLook, NOTEBOOK_THEMES } from '../src/shared/journal.js';
+
+test('Capitalize Sentences: only first letters of sentences change', () => {
+  assert.equal(capitalizeSentences('hello there. this is it! really? yes.'), 'Hello there. This is it! Really? Yes.');
+  assert.equal(capitalizeSentences('e.g. this stays. dr. ames came. J. smith wrote.'), 'E.g. this stays. Dr. ames came. J. smith wrote.');
+  assert.equal(capitalizeSentences('it was 3.5 miles... and more. (see map.) then home.'), 'It was 3.5 miles... and more. (See map.) Then home.');
+  assert.equal(capitalizeSentences('“why?” she asked.'), '“Why?” she asked.'); // dialogue tags are left alone
+  assert.equal(capitalizeSentences('Already Fine. mIXed stays mIXed.'), 'Already Fine. MIXed stays mIXed.');
+  const s = 'some text. more text! end?';
+  assert.equal(capitalizeSentences(s).length, s.length);
+});
+
+test('notebook look: spiral, ruled, School Blue, portrait, 12 pt by default', () => {
+  const base = { orientation: 'portrait', paper: 'ruled', fontPt: 12, font: 'atkinson', wear: [] };
+  assert.deepEqual(notebookLook({ kind: 'journal' }), { binding: 'spiral', theme: 'blue', ...base });
+  assert.deepEqual(notebookLook({}), { binding: 'spiral', theme: 'blue', ...base });
+  assert.deepEqual(notebookLook({ notebook: { binding: 'rings', theme: 'black', paper: 'eng5', orientation: 'landscape', fontPt: 14, font: 'lora' } }), { binding: 'rings', theme: 'black', paper: 'eng5', orientation: 'landscape', fontPt: 14, font: 'lora', wear: [] });
+  assert.deepEqual(notebookLook({ notebook: { binding: 'glue', theme: 'system', fontPt: 99, font: '<x>' } }), { binding: 'spiral', theme: 'blue', ...base }); // an older System is School Blue
+  for (const t of NOTEBOOK_THEMES) { assert.equal(t.print.length, 3, t.id); assert.ok(t.accent, t.id); } // line, margin, title color
+  assert.ok(!NOTEBOOK_THEMES.some((t) => t.id === 'system'));
+  assert.equal(NOTEBOOK_THEMES.find((t) => t.id === 'blue').paper, '#ffffff'); // white with blue lines
+});
+
+test('the sample journal opens: entries, sub-entries, every paper', async () => {
+  const { loadBook } = await import('../src/main/bookstore.js');
+  const { join: pj } = await import('node:path');
+  const { book, contents } = await loadBook(pj(import.meta.dirname, '..', 'examples', 'Harbor Journal'));
+  assert.equal(book.kind, 'journal');
+  const entries = book.sections.filter((s) => s.type === 'chapter');
+  assert.ok(entries.length >= 5);
+  assert.deepEqual([...new Set(entries.map((s) => s.paper))].sort(), ['eng10', 'eng5', 'graph', 'plain', 'ruled']);
+  assert.equal(book.notebook.orientation, 'portrait'); // one orientation for the whole journal
+  const withSubs = entries.find((s) => s.scenes?.length > 1);
+  assert.ok(withSubs && contents[withSubs.id].includes(`### ${withSubs.scenes[1].title}`));
+});
+
+import { squaresPerInch, nextSubEntryNumber, paperLabel as pLabel } from '../src/shared/journal.js';
+
+test('engineering paper and numbered sub-entries', () => {
+  assert.equal(squaresPerInch('eng4'), 4);
+  assert.equal(squaresPerInch('eng5'), 5);
+  assert.equal(squaresPerInch('eng10'), 10);
+  assert.equal(squaresPerInch('ruled'), 0);
+  assert.equal(pLabel({ paper: 'eng10' }), 'Engineering 10×10');
+  assert.equal(nextSubEntryNumber({}), 1);
+  assert.equal(nextSubEntryNumber({ scenes: [{ title: '' }] }), 1); // the entry's own text doesn't count
+  assert.equal(nextSubEntryNumber({ scenes: [{ title: '' }, { title: '1' }, { title: 'Evening' }] }), 3);
+});
+
+test('labels written in the text: found, and never shown in the book', async () => {
+  const { textLabels, createMarkdown } = await import('../src/shared/markdown.js');
+  assert.deepEqual(textLabels('One {#Red} two {#Needs research} three {#Red}.'), ['Red', 'Needs research']);
+  const html = createMarkdown().render('Before {#Red} after.');
+  assert.ok(!html.includes('Red') && html.includes('Before') && html.includes('after'));
+});
+
+test('journal pages: a sub-entry with its own paper, colors, binding or wear starts a page', async () => {
+  const { entryPages, pageLook, hasOwnLook } = await import('../src/shared/journal.js');
+  const e = { id: 'c', type: 'chapter', paper: 'graph', scenes: [{ id: 'a', title: '' }, { id: 'b', title: 'Lunch', theme: 'night', wear: ['coffee'] }, { id: 'd', title: 'After work' }] };
+  assert.deepEqual(entryPages(e).map((p) => [p.owner.id, p.scenes.map((s) => s.id)]), [['c', ['a']], ['b', ['b', 'd']]]);
+  assert.ok(hasOwnLook(e.scenes[1]) && !hasOwnLook(e.scenes[2]));
+  const lk = pageLook({ kind: 'journal' }, e.scenes[1], e);
+  assert.deepEqual([lk.paper, lk.theme, lk.binding, lk.wear], ['graph', 'night', 'spiral', ['coffee']]); // paper from the entry
+  assert.deepEqual(entryPages({ id: 'x', scenes: [] }).length, 1);
 });

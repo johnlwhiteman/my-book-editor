@@ -1,0 +1,167 @@
+# My Book Editor book manifest. Chapter text lives in chapters/*.md
+format: mybookeditor/1
+title: Harbor Journal
+subtitle: A season by the sea
+author: Nora Lind
+authors:
+  - Nora Lind
+publisher: ""
+language: en
+year: 2026
+isbn: ""
+description: ""
+keywords: []
+template: journal
+dropCaps: false
+firstLine: normal
+chapterHeading: title
+goals: {}
+headingCase: template
+chapterWord: Entry
+notesPlacement: chapter
+citationStyle: apa
+cover: ""
+backCover: ""
+print:
+  trim: 6x9
+  dropCaps: false
+  startRecto: true
+  romanFrontMatter: false
+  runningHeads: true
+  fontSize: 11
+  includeCover: false
+preview:
+  device: kindle-paperwhite
+  fontPt: 11
+  font: ""
+  theme: light
+index:
+  terms: []
+bibliography: []
+sections:
+  - id: titl-hjtitlepage
+    type: title-page
+    enabled: true
+  - id: copy-hjcopyright
+    type: copyright
+    enabled: false
+  - id: dedi-hjdedication
+    type: dedication
+    enabled: false
+  - id: epig-hjepigraph
+    type: epigraph
+    enabled: false
+  - id: toc-hjtoc
+    type: toc
+    enabled: false
+    title: Contents
+  - id: fore-hjforeword
+    type: foreword
+    enabled: false
+  - id: pref-hjpreface
+    type: preface
+    enabled: false
+  - id: intr-hjintroduction
+    type: introduction
+    enabled: false
+  - id: prol-hjprologue
+    type: prologue
+    enabled: false
+  - id: epil-hjepilogue
+    type: epilogue
+    enabled: false
+  - id: abou-hjaboutauthor
+    type: about-author
+    enabled: false
+  - id: ackn-hjacknowledgme
+    type: acknowledgments
+    enabled: false
+  - id: bibl-hjbibliography
+    type: bibliography
+    enabled: false
+    title: Bibliography
+  - id: endn-hjendnotes
+    type: endnotes
+    enabled: false
+    title: Notes
+  - id: glos-hjglossary
+    type: glossary
+    enabled: false
+  - id: inde-hjindex
+    type: index
+    enabled: false
+    title: Index
+  - id: cont-hjcontributors
+    type: contributors
+    enabled: false
+  - id: cha-nov02
+    type: chapter
+    enabled: true
+    title: 2026/11/02
+    paper: ruled
+    scenes:
+      - id: sce-nov020
+        title: ""
+      - id: sce-nov021
+        title: Evening
+  - id: cha-nov09
+    type: chapter
+    enabled: true
+    title: Tide table, second week
+    paper: graph
+  - id: cha-nov15
+    type: chapter
+    enabled: true
+    title: 2026/11/15
+    paper: ruled
+    scenes:
+      - id: sce-nov150
+        title: ""
+      - id: sce-nov151
+        title: Later
+  - id: cha-nov21
+    type: chapter
+    enabled: true
+    title: A letter I won’t send
+    paper: plain
+    scenes:
+      - id: sce-nov210
+        title: ""
+      - id: sce-nov211
+        title: Morning
+      - id: sce-nov212
+        title: Afternoon
+      - id: sce-nov213
+        title: Night
+  - id: cha-nov30
+    type: chapter
+    enabled: true
+    title: "Sketch notes: the island"
+    paper: eng5
+  - id: cha-dec01
+    type: chapter
+    enabled: true
+    title: Chapel ruin, measured
+    paper: eng10
+    scenes:
+      - id: sce-dec010
+        title: ""
+      - id: sce-dec011
+        title: "1"
+      - id: sce-dec012
+        title: "2"
+  - id: cha-dec03
+    type: chapter
+    enabled: true
+    title: 2026/12/03
+    paper: ruled
+kind: journal
+uuid: 3c1d9a7e-5b2f-4e8a-a6d1-7f0b2c9e4a11
+notebook:
+  binding: spiral
+  theme: blue
+  orientation: portrait
+  fontPt: 12
+  font: atkinson
+journalPaper:
+  paper: ruled

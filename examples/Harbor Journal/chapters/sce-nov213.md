@@ -1,0 +1,1 @@
+The lighthouse beam goes round every twelve seconds. I counted for a long time.

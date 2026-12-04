@@ -13,6 +13,7 @@ import { templateById } from '../shared/templates.js';
 import { mentionRegex } from '../shared/characters.js';
 import { suggestNames } from './characters.js';
 import { reviewMarksIn, markType } from '../shared/review.js';
+import { isScreenplay, screenplayChecks, parseFountain } from '../shared/screenplay.js';
 
 const SEVERITY = {
   error: { label: 'Problem — will show wrong in the book', icon: 'warn' },
@@ -24,6 +25,7 @@ const TAG = { error: 'Problem', warn: 'Check', info: 'Suggestion' };
 /** Findings you chose to ignore, kept with the book (book.auditIgnores: finding ids). */
 export const auditIgnored = (book) => new Set(Array.isArray(book?.auditIgnores) ? book.auditIgnores : []);
 const GROUP_ORDER = [
+  ['script', 'Screenplay', 'film'],
   ['details', 'Book details', 'book'],
   ['covers', 'Covers', 'cover'],
   ['front', 'Front and back matter', 'doc'],
@@ -59,6 +61,7 @@ export function isbnValid(raw) {
  * A finding: { id, group, sev, title, detail, where?: { kind, id?, tab?, focus?, type? } }.
  */
 export function auditBook({ book, contents }) {
+  if (isScreenplay(book)) return auditScript({ book, contents });
   const findings = [];
   const passed = [];
   const add = (f) => findings.push(f);
@@ -76,8 +79,8 @@ export function auditBook({ book, contents }) {
   const authors = (Array.isArray(book.authors) ? book.authors : [book.author]).map((a) => String(a || '').trim()).filter(Boolean);
   if (!authors.length) add({ id: 'author', group: 'details', sev: 'error', title: 'No author', detail: 'The title page, copyright line, cover and e-book metadata need at least one author.', where: settings() });
   else ok('details', authors.length === 1 ? 'Author' : 'Authors');
-  if (!String(book.description || '').trim()) add({ id: 'description', group: 'details', sev: 'warn', title: 'No description', detail: 'Stores show it on the book’s page, and it’s used on the generated back cover.', where: settings() });
-  else ok('details', 'Description');
+  if (!String(book.description || '').trim()) add({ id: 'description', group: 'details', sev: 'warn', title: 'No logline', detail: 'A one-liner or so about the book. Stores show it on the book’s page, and it’s used on the generated back cover.', where: settings() });
+  else ok('details', 'Logline');
   if (book.isbn && !isbnValid(book.isbn)) add({ id: 'isbn', group: 'details', sev: 'error', title: 'The ISBN doesn’t look right', detail: `“${book.isbn}” isn’t a valid ISBN-10 or ISBN-13 — check for a mistyped digit.`, where: settings() });
   else if (!book.isbn) add({ id: 'isbn', group: 'details', sev: 'info', title: 'No ISBN', detail: 'Optional — many stores assign their own. Add one if you have it; it goes on the copyright page and in the e-book.', where: settings() });
   else ok('details', 'ISBN');
@@ -89,8 +92,8 @@ export function auditBook({ book, contents }) {
   /* ---- covers */
   if (!book.cover) add({ id: 'cover', group: 'covers', sev: 'warn', title: 'No front cover image', detail: 'The preview shows a plain cover made from the title and author. E-book stores and printers need a real cover image (1600 × 2560 px or larger).', where: settings('cover', 'cover') });
   else ok('covers', 'Front cover');
-  if (!book.backCover && !String(book.description || '').trim()) add({ id: 'backCover', group: 'covers', sev: 'warn', title: 'Back cover not set', detail: 'Add a back-cover image, or a description to print on it.', where: settings('cover', 'backCover') });
-  else if (!book.backCover) add({ id: 'backCover', group: 'covers', sev: 'info', title: 'No back cover image', detail: 'The back cover is made from the description. Add an image for a designed back cover.', where: settings('cover', 'backCover') });
+  if (!book.backCover && !String(book.description || '').trim()) add({ id: 'backCover', group: 'covers', sev: 'warn', title: 'Back cover not set', detail: 'Add a back-cover image, or a logline to print on it.', where: settings('cover', 'backCover') });
+  else if (!book.backCover) add({ id: 'backCover', group: 'covers', sev: 'info', title: 'No back cover image', detail: 'The back cover is made from the logline. Add an image for a designed back cover.', where: settings('cover', 'backCover') });
   else ok('covers', 'Back cover');
   for (const key of ['cover', 'backCover']) {
     if (book[key] && !String(book.coverLayout?.[key]?.alt || '').trim()) add({ id: `${key}-alt`, group: 'covers', sev: 'info', title: `${key === 'cover' ? 'Front' : 'Back'} cover has no alt text`, detail: 'Screen readers fall back to the title and author. A short description of the picture is better.', where: settings('cover', key) });
@@ -225,6 +228,30 @@ export function auditBook({ book, contents }) {
   return { findings, passed, units };
 }
 
+/**
+ * A screenplay's audit: format (scene headings, speeches, parentheticals), names, length and the
+ * title page — plus spelling and grammar, scene by scene, as for a book.
+ */
+function auditScript({ book, contents }) {
+  const findings = screenplayChecks(book, contents).map((f) => ({ ...f, group: 'script', sev: f.sev === 'warn' ? 'warn' : 'info', ...(f.where ? {} : /^sp-/.test(f.id) ? { where: { kind: 'settings', tab: 'general' } } : {}) }));
+  const passed = [];
+  if (!findings.some((f) => /^(nohead|head|time|tod)-/.test(f.id))) passed.push({ group: 'script', title: 'Every scene heading is in standard form' });
+  if (!findings.some((f) => /^(cue|orph)-/.test(f.id))) passed.push({ group: 'script', title: 'Every speech has a speaker and words' });
+  if (!findings.some((f) => /^names-/.test(f.id))) passed.push({ group: 'script', title: 'Each character’s name is spelled one way' });
+  const n = [0];
+  // Spelling and grammar: the prose (action, dialogue, parentheticals, lyrics) — not headings, names or words in capitals.
+  // Names aren't dictionary words: every word written in capitals anywhere in the script (DOROTHY,
+  // O'MALLEY) is a name, and isn't a misspelling in any case ("Gladys Pemberton", "O'Malley's").
+  const all = (book.sections || []).map((s) => contents[s.id] || '').join('\n');
+  const names = new Set();
+  for (const m of all.matchAll(/\b\p{Lu}[\p{Lu}'’.-]*\p{Lu}\b/gu)) for (const w of m[0].split(/['’.-]/)) if (w.length > 1) names.add(w.toLowerCase());
+  // A parenthetical is a lowercase aside by convention: read "(not looking up)" as "Not looking up."
+  const sentence = (t) => { const x = t.replace(/^\s*\(|\)\s*$/g, '').trim(); return x ? x[0].toUpperCase() + x.slice(1) + (/[.!?]$/.test(x) ? '' : '.') : ''; };
+  const prose = (src) => parseFountain(src).elements.filter((e) => ['action', 'dialogue', 'paren', 'lyrics', 'general'].includes(e.t)).map((e) => (e.t === 'paren' ? sentence(e.text) : e.text)).join('\n\n');
+  const units = (book.sections || []).filter((s) => s.type === 'chapter' && s.enabled !== false && !s.exclude).map((s) => ({ id: s.id, name: `Scene ${++n[0]}: ${s.title || ''}`, md: prose(contents[s.id] || ''), names }));
+  return { findings, passed, units };
+}
+
 /** Problems and things to check (not suggestions or ignored ones): the number on the binder’s Audit row. */
 export function auditCount(ctx) {
   try {
@@ -246,6 +273,7 @@ async function proofOf(ctx, text, fresh = false) {
 }
 /** A chapter's or scene's spelling-and-grammar finding (one per unit with any), or null. */
 function proofFinding(u, probs) {
+  if (u.names) probs = probs.filter((p) => p.cls !== 'spell' || !String(p.problem || '').split(/['’.\s-]/).filter((w) => w.length > 1).every((w) => u.names.has(w.toLowerCase())));
   const spell = probs.filter((p) => p.cls === 'spell');
   const grammar = probs.filter((p) => p.cls === 'grammar');
   if (!spell.length && !grammar.length) return null;
@@ -442,7 +470,7 @@ export function openAudit(ctx) {
         label && !isIgnored ? h('button', { type: 'button', class: 'btn small au-go', onclick: () => { close(); ctx.go(f.where); } }, label) : null));
   }
 
-  const close = ctx.sheet('Book Audit', body, { wide: true, actions: null });
+  const close = ctx.sheet(isScreenplay(ctx.book) ? 'Script Audit' : ctx.book?.kind === 'journal' ? 'Journal Audit' : 'Book Audit', body, { wide: true, actions: null });
   rerun.focus();
   start();
   return close;

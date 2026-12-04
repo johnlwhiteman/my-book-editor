@@ -280,6 +280,26 @@ function highlightRule(state, silent) {
 }
 
 /**
+ * Labels in the text: {#Flashback}. A note to yourself, findable with the binder's filter; the
+ * book never shows it. Names: letters, digits, spaces, - and _, up to 40 characters.
+ */
+export const TEXT_LABEL_RE = /\{#([\p{L}\p{N}][\p{L}\p{N} _-]{0,39})\}/gu;
+function textLabelRule(state, silent) {
+  const src = state.src;
+  const start = state.pos;
+  if (src.charCodeAt(start) !== 0x7b /* { */ || src.charCodeAt(start + 1) !== 0x23 /* # */) return false;
+  const m = /^\{#([\p{L}\p{N}][\p{L}\p{N} _-]{0,39})\}/u.exec(src.slice(start, Math.min(state.posMax, start + 44)));
+  if (!m) return false;
+  if (!silent) { const t = state.push('textlabel', '', 0); t.meta = { name: m[1].trim() }; }
+  state.pos = start + m[0].length;
+  return true;
+}
+/** Every label written in a text ({#name}), in order, without repeats. */
+export function textLabels(src) {
+  return [...new Set([...String(src || '').matchAll(TEXT_LABEL_RE)].map((m) => m[1].trim()))];
+}
+
+/**
  * Text color: [text]{color=#b03a2e} (Pandoc's bracketed span, with a color).
  * Printed in the book; e-ink readers show it as a shade of gray.
  */
@@ -406,6 +426,8 @@ export function createMarkdown({ typographer = true } = {}) {
   md.inline.ruler.before('link', 'fnref', footnoteRefRule);
   md.inline.ruler.before('link', 'cite', citeRule);
   md.inline.ruler.before('link', 'comment', commentRule);
+  md.inline.ruler.before('link', 'textlabel', textLabelRule);
+  md.renderer.rules.textlabel = () => ''; // a note for the writer: never in the book
   md.inline.ruler.before('link', 'review', reviewRule);
   md.inline.ruler.after('escape', 'math', mathRule);
   md.core.ruler.after('inline', 'image_attrs', imageAttrsRule);

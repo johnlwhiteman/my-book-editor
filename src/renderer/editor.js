@@ -15,12 +15,16 @@ import { tableNodes, tableEditing, goToNextCell, addRowAfter, addRowBefore, addC
 import { createMarkdown, extractFootnotes, safeAssetPath, cleanBullet } from '../shared/markdown.js';
 import { h, icon, dialog, assetUrl, popover, setHtml, bumpAsset, toast, closePopovers, segmented } from './ui.js';
 import { openDrawingEditor } from './drawing-editor.js';
+import { openMermaidEditor } from './mermaid-editor.js';
+import { openFlowchartEditor } from './flowchart-editor.js';
+import { fountainToDoc, docToFountainText, screenplayPlugin, elementButton, openElementSearch, setElement, currentElement } from './screenplay-editor.js';
+import { ELEMENTS } from '../shared/screenplay.js';
 import { texToMathml } from '../shared/math.js';
 import { harperPlugin, lintAt, lintsIn, wasChecked, ignoreLint, recheck as harperRecheck } from './spellcheck.js';
 import { highlightRanges, CODE_LANGUAGES, CODE_BORDERS, CODE_PADS, CODE_ALIGNS, normalizeLang, parseCodeInfo, codeInfo, CODE_CSS } from '../shared/code.js';
 import { openMathDialog } from './math-dialog.js';
 import { openSymbolPicker } from './symbol-picker.js';
-import { CASES, changeCase } from '../shared/textcase.js';
+import { CASES, changeCase, capitalizeSentences } from '../shared/textcase.js';
 import { typoEdits } from '../shared/typography.js';
 import { linkInfo, describeWhen, normalizeUrl, displayUrl, looksLikeUrl } from '../shared/linkinfo.js';
 import { mentionRegex } from '../shared/characters.js';
@@ -34,7 +38,12 @@ import { canJoin } from 'prosemirror-transform';
 export const schema = new Schema({
   nodes: {
     doc: { content: 'block+' },
-    paragraph: { content: 'inline*', group: 'block', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
+    // A screenplay tags each paragraph with its element (scene, action, character…); a book never does.
+    paragraph: {
+      content: 'inline*', group: 'block', attrs: { el: { default: '' }, dual: { default: false } },
+      parseDOM: [{ tag: 'p', getAttrs: (d) => ({ el: d.dataset?.el || '', dual: !!d.classList?.contains('sp-dual') }) }],
+      toDOM: (n) => (n.attrs.el ? ['p', { class: `sp sp-${n.attrs.el}${n.attrs.dual ? ' sp-dual' : ''}`, 'data-el': n.attrs.el }, 0] : ['p', 0]),
+    },
     blockquote: { content: 'block+', group: 'block', defining: true, parseDOM: [{ tag: 'blockquote' }], toDOM: () => ['blockquote', 0] },
     // kind 'scene' is a scene break (* * *, the template's ornament); 'line' is a plain horizontal line (___).
     horizontal_rule: {
@@ -88,6 +97,13 @@ export const schema = new Schema({
       attrs: { ref: {}, locator: { default: '' } },
       parseDOM: [{ tag: 'span.pm-cite', getAttrs: (d) => ({ ref: d.getAttribute('data-ref'), locator: d.getAttribute('data-locator') || '' }) }],
       toDOM: (n) => ['span', { class: 'pm-cite', 'data-ref': n.attrs.ref, 'data-locator': n.attrs.locator }],
+    },
+    /* A label written in the text ({#name}): a colored chip here, never in the book. */
+    textlabel: {
+      inline: true, group: 'inline', atom: true, selectable: true,
+      attrs: { name: {} },
+      parseDOM: [{ tag: 'span.pm-tlabel', getAttrs: (d) => ({ name: d.dataset.name || '' }) }],
+      toDOM: (n) => ['span', { class: 'pm-tlabel', 'data-name': n.attrs.name }, `#${n.attrs.name}`],
     },
     math: {
       inline: true, group: 'inline', atom: true, selectable: true,
@@ -182,6 +198,7 @@ const parser = new MarkdownParser(schema, tokenizer, {
   fnref: { node: 'footnote', getAttrs: (tok) => ({ text: parseDefs.get(tok.meta.label) || '' }) },
   cite: { node: 'citation', getAttrs: (tok) => ({ ref: tok.meta.ref, locator: tok.meta.locator || '' }) },
   math: { node: 'math', getAttrs: (tok) => ({ tex: tok.meta.tex, display: !!tok.meta.display }) },
+  textlabel: { node: 'textlabel', getAttrs: (tok) => ({ name: tok.meta.name }) },
   hardbreak: { node: 'hard_break' },
   table: { block: 'table' },
   thead: { ignore: true },
@@ -210,7 +227,15 @@ function listIsTight(tokens, i) {
   return false;
 }
 
+/* A screenplay's text is Fountain, not Markdown: the main editor reads and writes it while this is on. */
+let SCREENPLAY = false;
+export function setScreenplayMode(on) { SCREENPLAY = !!on; }
 export function parseMarkdownDoc(md) {
+  if (SCREENPLAY) return fountainToDoc(md, schema);
+  return parseMarkdownOnly(md);
+}
+/** Markdown → document, always (index cards, notes and other small editors). */
+export function parseMarkdownOnly(md) {
   const { body, defs } = extractFootnotes(md || '');
   parseDefs = defs;
   try {
@@ -271,6 +296,7 @@ const serializer = new MarkdownSerializer({
   table_row() {},
   table_header() {},
   table_cell() {},
+  textlabel(state, node) { state.write(`{#${String(node.attrs.name || '').replace(/[{}#]/g, '').trim()}}`); },
   math(state, node) {
     const tex = String(node.attrs.tex || '').replace(/\$/g, '\\$').trim();
     state.write(node.attrs.display ? `$$${tex}$$` : `$${tex}$`);
@@ -300,6 +326,10 @@ const serializer = new MarkdownSerializer({
 }, { escapeExtraCharacters: /[$^~]|\+(?=\+)/g });
 
 export function docToMarkdown(doc) {
+  if (SCREENPLAY) return docToFountainText(doc);
+  return docToMarkdownOnly(doc);
+}
+export function docToMarkdownOnly(doc) {
   notesOut = [];
   let md = serializer.serialize(doc, { tightLists: true }).trimEnd();
   if (notesOut.length) md += '\n\n' + notesOut.map((t, i) => `[^${i + 1}]: ${t}`).join('\n');
@@ -434,6 +464,7 @@ class ImageView {
     const a = node.attrs;
     if (this.img.dataset.rev !== String(a.rev)) { this.img.src = assetUrl(a.src); this.img.dataset.rev = String(a.rev); }
     this.drawBtn.hidden = !a.drawing;
+    if (a.drawing) this.drawBtn.querySelector('.pib-wrap > span').textContent = /^assets\/diagram-/.test(a.drawing) ? 'Edit Diagram' : /^assets\/flowchart-/.test(a.drawing) ? 'Edit Flowchart' : 'Edit Drawing';
     const wrap = a.wrap === true ? 'square' : a.wrap || 'topbottom';
     const w = a.align === 'full' ? 100 : a.width || (wrap === 'topbottom' ? 100 : wrap === 'inline' ? 25 : 40);
     this.dom.style.width = `${w}%`;
@@ -990,7 +1021,7 @@ export function createEditor(mount, ctx) {
     F7: () => { if (!spell.enabled()) { ctx.spellOff?.(); return true; } harperRecheck(view); ctx.spellNow?.(); return true; },
     'Alt-F7': () => { if (!nextLint(1)) ctx.spellNone?.(); return true; },
     'Shift-Alt-F7': () => { if (!nextLint(-1)) ctx.spellNone?.(); return true; },
-    'Mod-Alt-c': () => { citeCmd(); return true; },
+    'Mod-Alt-c': () => { if (!ctx.journal?.()) citeCmd(); return true; },
     'Mod-Alt-e': () => { mathCmd(); return true; },
     'Mod-Alt-i': () => { symbolCmd(); return true; },
     'Mod-Shift-d': () => { dateCmd(); return true; },
@@ -1017,7 +1048,8 @@ export function createEditor(mount, ctx) {
   // switched off while it runs, so words aren't underlined twice.
   const spell = ctx.spell || { enabled: () => false, dialect: () => 'american', kinds: () => new Set() };
   const charPlugin = characterPlugin(ctx.characters);
-  const plugins = [tableEditing(), tableKeys, codeKeys, codeHighlight, buildInputRules(), keymap(keys), keymap(baseKeymap), dropCursor(), gapCursor(), history(), currentBlock, searchPlugin, charPlugin, checkboxPlugin, reviewPlugin(ctx), harperPlugin(spell)];
+  const spPlugin = screenplayPlugin({ on: () => !!ctx.screenplay?.(), names: () => ctx.screenplayNames?.() || { characters: [], locations: [] }, find: () => openElementSearch(view, spBtns.findBtn.isConnected ? spBtns.findBtn : area) });
+  const plugins = [spPlugin, tableEditing(), tableKeys, codeKeys, codeHighlight, buildInputRules(), keymap(keys), keymap(baseKeymap), dropCursor(), gapCursor(), history(), currentBlock, searchPlugin, charPlugin, checkboxPlugin, reviewPlugin(ctx), harperPlugin(spell)];
   const mkState = (doc) => EditorState.create({ doc, plugins });
   const spellKeyName = plugins.at(-1).spec.key;
 
@@ -1029,6 +1061,12 @@ export function createEditor(mount, ctx) {
       footnote: (n, v, p) => new FootnoteView(n, v, p, api),
       citation: (n, v, p) => new CitationView(n, v, p, ctx),
       math: (n, v, p) => new MathView(n, v, p, ctx),
+      textlabel: (n) => {
+        const dom = h('span', { class: 'pm-tlabel', 'data-name': n.attrs.name, title: `Label: ${n.attrs.name} — not printed. Right-click for options.` }, `#${n.attrs.name}`);
+        const c = ctx.labelColor?.(n.attrs.name);
+        if (c) dom.style.setProperty('--tl', c);
+        return { dom, ignoreMutation: () => true };
+      },
       code_block: (n, v, p) => new CodeBlockView(n, v, p),
     },
     dispatchTransaction(tr) {
@@ -1080,7 +1118,7 @@ export function createEditor(mount, ctx) {
     return b;
   };
   /* ---- block styles: paragraph, headings, blockquote, verse, hanging indent */
-  const BLOCK_STYLES = [['p', 'Paragraph'], ...[1, 2, 3, 4, 5, 6].map((l) => [`h${l}`, `Heading ${l}`]), ['quote', 'Blockquote'], ['verse', 'Verse'], ['hanging', 'Hanging Indent'], ['attribution', 'Attribution']];
+  const BLOCK_STYLES = [['p', 'Paragraph'], ...[1, 2, 3, 4, 5, 6].map((l) => [`h${l}`, `Heading ${l}`]), ['attribution', 'Attribution'], ['quote', 'Blockquote'], ['hanging', 'Hanging Indent'], ['verse', 'Verse']];
   // The value lives in a select (not shown); the toolbar shows a button that opens the app's own
   // list, so pointing at a style can show it on the text before you choose it.
   const styleSel = h('select', { class: 'ql-header-value', 'aria-hidden': 'true', tabindex: -1 },
@@ -1409,16 +1447,18 @@ export function createEditor(mount, ctx) {
   ctx.editMath = (pos, node) => mathCmd(pos, node);
 
   /* ---- drawings */
-  async function drawCmd(pos = null, node = null) {
+  /** A drawing, Mermaid diagram or flowchart: new (kind), or the one at pos (its own kind). */
+  async function drawCmd(pos = null, node = null, kind = 'drawing') {
     try {
       const existing = node?.attrs.drawing ? { rel: node.attrs.drawing, pngRel: node.attrs.src, json: await window.myBookEditor.readDrawing({ rel: node.attrs.drawing }) } : null;
-      const res = await openDrawingEditor(existing);
+      if (existing) { try { const k = JSON.parse(existing.json).kind; kind = k === 'mybookeditor-mermaid' ? 'mermaid' : k === 'mybookeditor-flowchart' ? 'flowchart' : 'drawing'; } catch { /* a drawing */ } }
+      const res = await (kind === 'mermaid' ? openMermaidEditor(existing) : kind === 'flowchart' ? openFlowchartEditor(existing) : openDrawingEditor(existing));
       if (!res) { view.focus(); return; }
       bumpAsset(res.png);
       if (node && pos != null) {
         view.dispatch(view.state.tr.setNodeMarkup(pos, null, { ...node.attrs, src: res.png, drawing: res.json, rev: (node.attrs.rev || 0) + 1 }));
       } else {
-        const img = schema.nodes.image.create({ src: res.png, alt: 'Drawing', drawing: res.json, width: 60 });
+        const img = schema.nodes.image.create({ src: res.png, alt: kind === 'mermaid' ? 'Diagram' : kind === 'flowchart' ? 'Flowchart' : 'Drawing', drawing: res.json, width: kind === 'drawing' ? 60 : 50 });
         const { $from } = view.state.selection;
         const para = schema.nodes.paragraph.create(null, img);
         const tr = $from.parent.content.size ? view.state.tr.insert($from.after(1), para) : view.state.tr.replaceSelectionWith(img);
@@ -1937,8 +1977,17 @@ export function createEditor(mount, ctx) {
     document.body.append(anchor);
     // A spelling or grammar problem under the pointer: its suggestions come first.
     const at = view.posAtCoords({ left: e.clientX, top: e.clientY });
-    const lint = at ? lintAt(view.state, at.pos) : null;
-    const lintItems = lint ? [...lintMenu(lint), '-'] : [];
+    // Spacing problems sit on the spaces themselves, a narrow target: a click just beside one counts.
+    const spacing = lintsIn(view.state).filter((l) => l.pretty === 'Spacing');
+    const lint = at ? (lintAt(view.state, at.pos) || spacing.find((l) => l.from - 2 <= at.pos && at.pos <= l.to + 2) || null) : null;
+    const fixSpacing = () => {
+      const tr = view.state.tr;
+      for (const l of [...lintsIn(view.state)].filter((x) => x.pretty === 'Spacing').reverse()) tr.insertText(l.suggestions[0]?.text ?? ' ', l.from, l.to);
+      view.dispatch(tr); view.focus();
+    };
+    const fixAll = spacing.length > (lint?.pretty === 'Spacing' ? 1 : 0)
+      ? [{ label: `Fix All Spacing (${spacing.length})`, icon: 'check', onClick: fixSpacing }] : [];
+    const lintItems = lint || fixAll.length ? [...(lint ? lintMenu(lint) : []), ...fixAll, '-'] : [];
     const sub = (fn) => () => { const a2 = h('span', { class: 'ctx-anchor', style: { left: `${e.clientX}px`, top: `${e.clientY}px` } }); document.body.append(a2); fn(a2); setTimeout(() => a2.remove(), 0); };
     const selText = hasSel ? view.state.doc.textBetween(view.state.selection.from, view.state.selection.to, ' ').trim() : '';
     // The code block under the pointer (else the one with the cursor).
@@ -1953,19 +2002,38 @@ export function createEditor(mount, ctx) {
     const onLink = link.length > 1;
     // At the top, always in this order: Add Card, Add Character, Add Comment (Delete Comment inside one),
     // Add Thought. With text selected, each starts from it.
+    const J = !!ctx.journal?.(); // a journal or diary: no cards, characters, thoughts or citations
     const cardTop = [
-      ...(inCode || !ctx.makeCard ? [] : [{ label: 'Add Card', icon: 'card', hint: hasSel ? 'from selection' : '', onClick: () => ctx.makeCard(hasSel ? selectionMarkdown() : '', selText) }]),
-      ...(inCode || !ctx.addAsCharacter ? [] : [{ label: 'Add Character', icon: 'person', hint: hasSel ? 'from selection' : '', onClick: () => ctx.addAsCharacter(selText || '') }]),
+      ...(inCode || !ctx.makeCard || J ? [] : [{ label: 'Add Card', icon: 'card', hint: hasSel ? 'from selection' : '', onClick: () => ctx.makeCard(hasSel ? selectionMarkdown() : '', selText) }]),
+      ...(inCode || !ctx.addAsCharacter || J ? [] : [{ label: 'Add Character', icon: 'person', hint: hasSel ? 'from selection' : '', onClick: () => ctx.addAsCharacter(selText || '') }]),
       { label: cid ? 'Delete Comment' : 'Add Comment', icon: cid ? 'trash' : 'comment', hint: cid ? '' : '⌃⌥M', onClick: cid ? () => { removeComment(cid); ctx.deleteComment?.(cid); } : commentCmd },
-      ...(!ctx.newThought ? [] : [{ label: 'Add Thought', icon: 'thought', hint: hasSel ? 'from selection' : '', onClick: () => ctx.newThought(hasSel ? selText : '') }]),
+      ...(!ctx.newThought || J ? [] : [{ label: 'Add Thought', icon: 'thought', hint: hasSel ? 'from selection' : '', onClick: () => ctx.newThought(hasSel ? selText : '') }]),
       '-',
     ];
     // Review mode: the mark under the pointer first, then the marks to make.
     const rid = !inCode && ctx.review?.on?.() ? (at ? reviewAtPos(view.state.doc, at.pos) : null) || reviewAtState(view.state) : null;
     const reviewTop = !inCode && ctx.review?.on?.() ? [...(rid ? reviewMarkItems(rid) : []), { label: 'Proofreader’s Marks', icon: 'proof', subWidth: 240, submenu: () => reviewMenuItems({ x: e.clientX, y: e.clientY }) }, '-'] : [];
+    // Labels in the text: add one here; on a label, find everything with it, or remove it.
+    const chipPos = at ? [at.pos, at.pos - 1].find((p) => p >= 0 && view.state.doc.nodeAt(p)?.type === schema.nodes.textlabel) : undefined;
+    const chip = chipPos != null ? view.state.doc.nodeAt(chipPos) : null;
+    const labelTop = inCode || !ctx.textLabels ? [] : [
+      ...(chip ? [
+        { header: `Label: ${chip.attrs.name}` },
+        { label: 'Show Everything with This Label', icon: 'filter', onClick: () => ctx.filterLabel?.(chip.attrs.name) },
+        { label: 'Remove This Label', icon: 'close', onClick: () => { view.dispatch(view.state.tr.delete(chipPos, chipPos + 1)); view.focus(); } },
+        '-'] : []),
+      { label: 'Add Label', icon: 'tag', hint: 'not printed', subWidth: 220, submenu: () => labelSubmenu() },
+      '-',
+    ];
+    // A screenplay: the element of the line under the pointer, first.
+    const spTop = ctx.screenplay?.() && !inCode ? [{ label: 'Element', icon: 'scene', hint: ELEMENTS.find((x) => x.id === currentElement(view.state))?.label || '', subWidth: 230, submenu: () => ELEMENTS.map((el) => ({ label: el.label, hint: el.key ? `⌘${el.key}` : '', icon: el.id === currentElement(view.state) ? 'check' : null, onClick: () => setElement(view, el.id) })) },
+      { label: 'Find Element or Phrase…', icon: 'search', hint: '⌘/', onClick: () => setTimeout(() => openElementSearch(view, anchor2())) }, '-'] : [];
+    const anchor2 = () => { const a = h('span', { class: 'ctx-anchor', style: { left: `${e.clientX}px`, top: `${e.clientY}px` } }); document.body.append(a); setTimeout(() => a.remove(), 500); return a; };
     const items = [
+      ...spTop,
       ...reviewTop,
       ...cardTop,
+      ...labelTop,
       ...lintItems,
       { label: 'Cut', icon: 'clear', hint: '⌘X', disabled: !hasSel, onClick: () => { view.focus(); document.execCommand('cut'); } },
       { label: 'Copy', icon: 'doc', hint: '⌘C', disabled: !hasSel, onClick: () => { view.focus(); document.execCommand('copy'); } },
@@ -1979,18 +2047,27 @@ export function createEditor(mount, ctx) {
         '-',
         // Exactly the toolbar's + menu: the same items in the same order.
         { label: 'Insert', icon: 'plus', subWidth: 220, submenu: () => insertItems() },
-        ...(ctx.structureItems && ctx.structureItems().length ? [{ label: 'Scene & Chapter', icon: 'scene', subWidth: 230, submenu: () => toSub(ctx.structureItems()) }] : []),
+        ...(ctx.structureItems && ctx.structureItems().length ? [{ label: J ? 'Sub-entries' : 'Scene & Chapter', icon: 'scene', subWidth: 230, submenu: () => toSub(ctx.structureItems()) }] : []),
       ]),
       ...(inTable ? [{ label: 'Table', icon: 'table', subWidth: 210, submenu: tableItems() }] : []),
+      ...(ctx.proofItems ? ['-', { label: 'Spelling & Grammar', icon: 'spell', subWidth: 240, submenu: () => ctx.proofItems() }] : []),
+      ...(J && ctx.templateMenu ? [{ label: 'Page Template…', icon: 'palette', hint: 'paper, colors, binding', onClick: () => setTimeout(() => ctx.templateMenu({ getBoundingClientRect: () => new DOMRect(e.clientX, e.clientY, 0, 0) })) }] : []),
     ];
     popover(anchor, items, { width: codeAt >= 0 ? 300 : 220 });
     setTimeout(() => anchor.remove(), 0);
   }
 
   /** UPPERCASE, lowercase, Capitalize Each Word or Sentence case for the selection, formatting kept. */
-  function caseCmd(mode) {
-    const { from, to } = view.state.selection;
-    if (from === to) return;
+  /**
+   * Change case: the selection, or with nothing selected the whole text in the editor (its title is
+   * never touched). mode: 'upper' | 'lower' | 'capitalize' | 'sentence' | 'sentences'; the last only
+   * capitalizes the first letter of each sentence, paragraph by paragraph. Returns whether anything
+   * changed (Undo puts it back).
+   */
+  function caseCmd(mode, { whole = false } = {}) {
+    let { from, to } = view.state.selection;
+    if (from === to) { if (!whole) return false; from = 0; to = view.state.doc.content.size; }
+    if (mode === 'sentences') return sentenceStarts(from, to);
     // The selected text, piece by piece (each text node keeps its marks).
     const parts = [];
     view.state.doc.nodesBetween(from, to, (node, pos) => {
@@ -2005,8 +2082,45 @@ export function createEditor(mount, ctx) {
     let i = 0;
     for (const p of parts) { p.out = joined.slice(i, i + p.text.length); i += p.text.length; }
     for (const p of [...parts].reverse()) if (p.out !== p.text) tr.replaceWith(p.a, p.b, schema.text(p.out, p.marks));
-    if (tr.docChanged) view.dispatch(tr.setSelection(TextSelection.create(tr.doc, from, to)).scrollIntoView());
+    const changed = tr.docChanged;
+    if (changed) view.dispatch(whole && view.state.selection.empty ? tr : tr.setSelection(TextSelection.create(tr.doc, from, to)).scrollIntoView());
     view.focus();
+    return changed;
+  }
+  /** Capitalize sentence beginnings between from and to, each paragraph (and heading, list item…) on its own. */
+  function sentenceStarts(from, to) {
+    const tr = view.state.tr;
+    const blocks = [];
+    view.state.doc.nodesBetween(from, to, (node, pos) => {
+      if (!node.isTextblock) return true;
+      if (node.type === schema.nodes.code_block) return false;
+      const parts = [];
+      node.forEach((child, off) => {
+        const p = pos + 1 + off;
+        if (!child.isText) { parts.push({ a: p, text: '\uFFFC', skip: true }); return; } // a picture, a break…
+        if (child.marks.some((m) => m.type === schema.marks.code)) { parts.push({ a: p, text: '0'.repeat(child.text.length), skip: true }); return; }
+        parts.push({ a: p, text: child.text, marks: child.marks });
+      });
+      blocks.push(parts);
+      return false;
+    });
+    for (const parts of blocks) {
+      const out = capitalizeSentences(parts.map((p) => p.text).join(''));
+      let i = 0;
+      for (const p of parts) { const n = p.text.length; p.out = out.slice(i, i + n); i += n; }
+      for (const p of parts) {
+        if (p.skip || p.out === p.text) continue;
+        // Only the letters that changed, so nothing else in the paragraph is rewritten.
+        for (let k = 0; k < p.text.length; k++) {
+          if (p.text[k] === p.out[k] || p.a + k < from || p.a + k >= to) continue;
+          tr.replaceWith(p.a + k, p.a + k + 1, schema.text(p.out[k], p.marks)); // same length: positions don't move
+        }
+      }
+    }
+    const changed = tr.docChanged;
+    if (changed) view.dispatch(tr);
+    view.focus();
+    return changed;
   }
   /** Right-click: a link under the pointer (Open, Edit, Remove), or Add Link… for selected text. */
   function linkItems(at) {
@@ -2298,6 +2412,15 @@ export function createEditor(mount, ctx) {
 
   // Insert ▾: table, code, formula, symbol and drawing, in one menu.
   // The + menu; the right-click menu's Insert ▸ offers the same items in the same order.
+  /** Labels to put in the text at the cursor: the book's labels, or a new one. */
+  function labelSubmenu() {
+    const put = (name) => { if (!name) return; const { to } = view.state.selection; view.dispatch(view.state.tr.insert(to, schema.nodes.textlabel.create({ name })).scrollIntoView()); view.focus(); };
+    return [
+      ...(ctx.textLabels?.() || []).map((l) => ({ label: l.name, swatch: l.color, onClick: () => put(l.name) })),
+      '-',
+      { label: 'New Label…', icon: 'plus', onClick: async () => put(await ctx.newTextLabel?.()) },
+    ];
+  }
   function insertItems() {
     return [
       { label: 'Link', icon: 'link', hint: `${IS_MAC ? '⌘' : 'Ctrl+'}K`, onClick: () => linkCmd() },
@@ -2308,10 +2431,13 @@ export function createEditor(mount, ctx) {
       { label: 'Insert Formula', icon: 'mathFx', hint: `${IS_MAC ? '⌥⌘' : 'Ctrl+Alt+'}E`, onClick: () => mathCmd() },
       { label: 'Insert Symbol', icon: 'omega', hint: `${IS_MAC ? '⌥⌘' : 'Ctrl+Alt+'}I`, onClick: () => symbolCmd() },
       { label: 'Insert Drawing', icon: 'drawing', onClick: () => drawCmd() },
+      { label: 'Insert Flowchart', icon: 'flow', hint: 'boxes and arrows', onClick: () => drawCmd(null, null, 'flowchart') },
+      { label: 'Insert Mermaid Diagram', icon: 'flow', hint: 'from text', onClick: () => drawCmd(null, null, 'mermaid') },
       '-',
-      { label: 'Citation…', icon: 'cite', hint: `${IS_MAC ? '⌥⌘' : 'Ctrl+Alt+'}C`, onClick: () => citeCmd() },
+      ...(ctx.journal?.() ? [] : [{ label: 'Citation…', icon: 'cite', hint: `${IS_MAC ? '⌥⌘' : 'Ctrl+Alt+'}C`, onClick: () => citeCmd() }]),
       { label: 'Footnote', icon: 'footnote', hint: `${IS_MAC ? '⌥⌘' : 'Ctrl+Alt+'}F`, onClick: () => footnoteCmd() },
       { label: 'Checkbox', icon: 'checklist', hint: '[ ]', onClick: () => insertBox() },
+      ...(ctx.textLabels ? [{ label: 'Label', icon: 'tag', hint: 'not printed', subWidth: 220, submenu: () => labelSubmenu() }] : []),
       ...(ctx.dateText ? [{ label: 'Today’s Date', icon: 'calendar', hint: IS_MAC ? '⇧⌘D' : 'Ctrl+Shift+D', onClick: () => dateCmd() }] : []),
       '-',
       { label: 'New Line', icon: 'newline', hint: IS_MAC ? '⇧↵' : 'Shift+Enter', onClick: run(insertLineBreak) },
@@ -2328,9 +2454,10 @@ export function createEditor(mount, ctx) {
   // history · style · character formatting · color · paragraph · insert · lines.
   const undoBtn = tb('undo', 'Undo (⌘Z)', () => { undo(view.state, view.dispatch); view.focus(); }, null, 'ql-undo');
   const redoBtn = tb('redo', 'Redo (⇧⌘Z)', () => { redo(view.state, view.dispatch); view.focus(); }, null, 'ql-redo');
+  const spBtns = elementButton(() => view, { find: () => openElementSearch(view, spBtns.findBtn) });
   const groups = [
     [undoBtn, redoBtn],
-    [styleBtn],
+    [styleBtn, spBtns.btn, spBtns.findBtn],
     [tb('bold', 'Bold (⌘B)', run(toggleMark(schema.marks.strong)), (s) => markActive(s, schema.marks.strong)),
       tb('italic', 'Italic (⌘I)', run(toggleMark(schema.marks.em)), (s) => markActive(s, schema.marks.em)),
       tb('underline', 'Underline (⌘U)', run(toggleMark(schema.marks.underline)), (s) => markActive(s, schema.marks.underline)),
@@ -2348,6 +2475,7 @@ export function createEditor(mount, ctx) {
     for (const b of toolbar.querySelectorAll('button')) {
       if (b._active) b.classList.toggle('ql-active', !!b._active(s));
     }
+    spBtns.btn.refresh(s);
     styleSel.value = currentBlockStyle(s);
     styleLabel.textContent = BLOCK_STYLES.find(([v]) => v === styleSel.value)?.[1] || 'Paragraph';
     styleBtn.title = `Paragraph style: ${styleLabel.textContent} — point at a style to see it, click or press Return to keep it`;
@@ -2364,8 +2492,44 @@ export function createEditor(mount, ctx) {
   let currentId = null;
 
   const api = {
+    /** Tools › Change case: the selection, or with nothing selected all the text (never the title). */
+    changeCase: (mode) => caseCmd(mode, { whole: true }),
     view,
     counter,
+    /**
+     * A screenplay scene that has grown more scene headings: cut its text at each later heading.
+     * The first scene stays here; the rest come back as Fountain, one per scene, for the binder.
+     * Not while a later heading is still being typed (the cursor is in it).
+     */
+    splitScenes() {
+      const doc = view.state.doc;
+      const heads = [];
+      let seen = false;
+      doc.forEach((node, off) => { if (node.attrs?.el === 'scene' && node.textContent.trim()) { if (seen) heads.push(off); seen = true; } });
+      if (!heads.length) return null;
+      const { $from, from } = view.state.selection;
+      if ($from.depth >= 1 && heads.includes($from.before(1))) return null;
+      const parts = heads.map((a, i) => docToMarkdown(doc.cut(a, heads[i + 1] ?? doc.content.size)).trim());
+      let k = -1;
+      heads.forEach((a, i) => { if (from >= a) k = i; });
+      view.dispatch(view.state.tr.delete(heads[0], doc.content.size).setMeta('addToHistory', false));
+      return { parts, cursorPart: k, cursorOffset: k >= 0 ? from - heads[k] : 0 };
+    },
+    /** Put the cursor at a position (clamped), and show it. */
+    setCursor(pos) {
+      const doc = view.state.doc;
+      const p = Math.max(0, Math.min(doc.content.size, pos));
+      view.dispatch(view.state.tr.setSelection(TextSelection.near(doc.resolve(p))).scrollIntoView());
+      view.focus();
+    },
+    /** A new, empty screenplay scene starts on a scene heading. */
+    startScene() {
+      const doc = view.state.doc;
+      const first = doc.firstChild;
+      if (doc.childCount !== 1 || !first || first.type.name !== 'paragraph' || first.content.size) return;
+      view.dispatch(view.state.tr.setNodeMarkup(0, null, { ...first.attrs, el: 'scene' }));
+      refreshToolbar();
+    },
     load(id, markdown) {
       if (currentId) states.set(currentId, view.state);
       currentId = id;
@@ -2560,7 +2724,7 @@ export function createMiniEditor(markdown, { placeholder = '', label = 'Text', o
   };
   const view = new EditorView(area, {
     // No Escape binding (baseKeymap selects the parent node): Esc closes the window the editor is in.
-    state: EditorState.create({ doc: parseMarkdownDoc(String(markdown || '')), plugins: [buildInputRules(), keymap(keys), keymap(MINI_BASE_KEYS), history()] }),
+    state: EditorState.create({ doc: parseMarkdownOnly(String(markdown || '')), plugins: [buildInputRules(), keymap(keys), keymap(MINI_BASE_KEYS), history()] }),
     attributes: { class: 'ql-editor mini-editor', spellcheck: 'true', 'aria-label': label, 'data-placeholder': placeholder },
     dispatchTransaction(tr) {
       view.updateState(view.state.apply(tr));
@@ -2615,5 +2779,5 @@ export function createMiniEditor(markdown, { placeholder = '', label = 'Text', o
       view.focus();
       view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)).scrollIntoView());
     },
-    focusEnd: () => { view.focus(); view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)).scrollIntoView()); }, markdown: () => docToMarkdown(view.state.doc).trim(), destroy: () => view.destroy() };
+    focusEnd: () => { view.focus(); view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)).scrollIntoView()); }, markdown: () => docToMarkdownOnly(view.state.doc).trim(), destroy: () => view.destroy() };
 }

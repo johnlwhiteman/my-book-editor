@@ -6,7 +6,7 @@ const KEY = (k) => h('kbd', {}, k);
 
 /* ------------------------------------------------------------- topics */
 // Small building blocks so every topic reads the same way.
-const lede = (text) => h('p', { class: 'help-lede' }, text);
+const lede = (...kids) => h('p', { class: 'help-lede' }, ...kids);
 const tip = (...kids) => h('div', { class: 'help-callout' }, icon('lightbulb', 15), h('div', {}, ...kids));
 const card = (ic, title, ...kids) => h('div', { class: 'help-card' }, h('div', { class: 'help-card-head' }, h('span', { class: 'help-ic' }, icon(ic, 16)), h('b', {}, title)), h('div', { class: 'help-card-body' }, ...kids));
 const cards = (...kids) => h('div', { class: 'help-cards' }, ...kids);
@@ -18,10 +18,11 @@ const TOPICS = [
     id: 'start', icon: 'book', title: 'Get started', blurb: 'From a new book to a finished one.',
     body: () => [
       steps(
-        ['Create a book.', 'In the Library, click ', B('New Book'), ', give it a title and choose ', B('Create Book'), '.'],
+        ['Create a book.', 'In the Library, click ', B('New Book'), ', give it a title and choose ', B('Create Book'), '. Choose ', B('Screenplay'), ' for a film or TV script, or ', B('Journal'), ' at the top instead for a journal: entries (', KEY('⇧⌘N'), ') and sub-entries (', KEY('⌥⌘N'), ' or + beside Entries), titled however you like (', KEY('⇧⌘D'), ' puts in today’s date), each on plain, ruled, graph or engineering paper; sub-entries are numbered. It prints, or exports to PDF or Word.'],
         ['Write.', 'It opens at Chapter One. Type — everything saves as you go.'],
         ['Add chapters.', 'The ', B('+'), ' beside Body in the binder, or ', KEY('⇧⌘N'), '. Drag to reorder.'],
         ['See it.', 'The preview shows your book on a real device, or as a printed book.'],
+        ['Preview.', 'The preview is the script as a PDF, exactly as it exports, at the page you’re on. It updates a moment after you stop typing.'],
         ['Export.', B('Export'), ' at the top right: EPUB, PDF, Word and more.']),
     ],
     tour: true,
@@ -42,10 +43,37 @@ const TOPICS = [
       cards(
         card('textStyle', 'Formatting', 'The toolbar above the text: styles, bold and italic, lists, links, pictures, tables and more.'),
         card('checklist', 'Checkboxes', B('+'), ' › ', B('Checkbox'), ', or type ', B('[ ]'), ' and a space at the start of a line. Click a box to check or uncheck it. The book shows ☐ and ☑.'),
-        card('calendar', 'Today’s date', B('+'), ' › ', B('Today’s Date'), ' or ', KEY('⇧⌘D'), ' puts the date in your text; the calendar beside a chapter’s title puts it in the title. Choose how it’s written in ', B('Settings › Date'), '.'),
+        card('tools', 'Change case', 'The tools button above the editor: ', B('UPPERCASE'), ', ', B('lowercase'), ' or ', B('Capitalize Sentences'), ', for the selected text, or with nothing selected for all the text here. Titles stay as they are.'),
+        card('calendar', 'Today’s date', B('+'), ' › ', B('Today’s Date'), ' or ', KEY('⇧⌘D'), ' puts the date in your text, or in a title while you’re typing it. Choose how it’s written in ', B('Settings › Date'), '.'),
         card('person', 'Right-click', 'Comments, index cards, Thoughts, footnotes, breaks, scenes and more — right where you are.'),
-        card('spell', 'Spelling and grammar', 'Problems are underlined as you type. Right-click one for suggestions. ', KEY('F7'), ' checks now.'),
+        card('flow', 'Diagrams', B('+'), ' › ', B('Insert Flowchart'), ' to draw boxes and arrows, or ', B('Insert Mermaid Diagram'), ' to write one as text. Double-click it later to change it.'),
+        card('tag', 'Labels in the text', 'Right-click › ', B('Add Label'), ' puts a colored label anywhere in your text. It never prints; the binder’s filter finds every part that has it.'),
+        card('spell', 'Spelling and grammar', 'Problems are underlined as you type. Right-click one for suggestions, or the spelling and grammar buttons for your dictionary and the rules; for extra or missing spaces after a sentence, ', B('Fix All Spacing'), ' fixes them all. ', KEY('F7'), ' checks now.'),
         card('search', 'Search', KEY('⌘F'), ' searches the whole book; ', KEY('⇧⌘H'), ' replaces.')),
+    ],
+  },
+  {
+    id: 'screenplay', icon: 'film', title: 'Screenplays', blurb: 'The parts of a script, and how to write one here.',
+    body: () => [
+      lede('A screenplay is written in a fixed format — Courier, 12 point, each kind of line at its own place on the page — so that one page is about a minute on screen. Here, every line of your script is an ', B('element'), '; pick one from the menu at the left of the toolbar, or let ', KEY('Tab'), ' and ', KEY('Return'), ' choose for you.'),
+      cards(
+        card('book', 'Title Page', 'The title in capitals, ', B('Written by'), ' and your name in the middle; your contact details and the draft date at the bottom left. Fill them in under ', B('Book settings › Title Page'), '.'),
+        card('film', 'Scene Heading', 'Where and when: ', B('INT.'), ' (inside) or ', B('EXT.'), ' (outside), the place, and the time of day — ', B('INT. KITCHEN - NIGHT'), '. Every scene starts with one. Also called a slugline. ', KEY('⌘1')),
+        card('pen', 'Action', 'What we see and hear, in the present tense. Keep paragraphs short. Introduce a character in CAPITALS the first time we see them: ', B('HAROLD BUNCE (44, actuary)'), '. ', KEY('⌘2')),
+        card('person', 'Character', 'Who speaks, in capitals, above their words. Add an extension for a voice from elsewhere: ', B('(V.O.)'), ' voice-over, ', B('(O.S.)'), ' off screen, ', B('(CONT’D)'), ' when they carry on after action. ', KEY('⌘3')),
+        card('comment', 'Parenthetical', 'A word or two on how a line is said, under the name: ', B('(whispering)'), '. Type ', B('('), ' at the start of a speech line. ', KEY('⌘4')),
+        card('textStyle', 'Dialogue', 'What they say, under their name. ', KEY('⌘5')),
+        card('next', 'Transition', 'How we move to the next scene, at the right: ', B('CUT TO:'), ', ', B('DISSOLVE TO:'), ', ', B('FADE OUT.'), ' Use them sparingly — a new scene heading already means a cut. ', KEY('⌘6')),
+        card('device', 'Shot', 'A camera angle, when it matters to the story: ', B('CLOSE ON THE DOOR LOCK'), '. ', KEY('⌘7')),
+        card('columns', 'Dual dialogue', 'Two people talking at once, side by side. Find ', B('Dual Dialogue'), ' with ', KEY('⌘/'), ' on the second speaker’s name.'),
+        card('scene', 'And the rest', B('Montage'), ' and ', B('Series of Shots'), ' (in action), ', B('Lyrics'), ', ', B('Centered'), ' text (THE END), ', B('New Act'), ' and ', B('End of Act'), ' for television, and ', B('Page Break'), '. Your own ', B('Outline Sections'), ', ', B('Synopses'), ' and ', B('Notes'), ' never print.')),
+      steps(
+        ['Start.', 'New Book › ', B('Screenplay'), '. It opens on FADE IN: and a first scene heading. Or ', B('Import a Script…'), ' to bring one in: Final Draft, Fountain, or plain text (typed, or copied out of a PDF), which is sorted into scene headings, action, names, dialogue and transitions for you to check.'],
+        ['Write.', KEY('Return'), ' moves to the element that usually comes next (a name, then dialogue, then action); ', KEY('Tab'), ' changes the element you’re on. Names, places and times of day complete as you type.'],
+        ['Find anything.', KEY('⌘/'), ' searches every element and stock phrase — “montage”, “smash cut”, “V.O.”.'],
+        ['Scenes.', 'Type a new scene heading and the rest becomes a new scene in the binder; or + › Scene. Each scene is named by its heading. The plot board, timeline, characters and index cards work as they do for a book.'],
+        ['Check.', 'The Audit looks for scene headings without INT./EXT. or a time of day, speeches without a speaker, names spelled two ways, characters who speak before we meet them, long blocks of action and more.'],
+        ['Export.', B('Export'), ': PDF in industry format, Final Draft (.fdx), Fountain, Word or laid-out text.']),
     ],
   },
   {
@@ -91,7 +119,7 @@ const TOPICS = [
     body: () => [
       cards(
         card('gear', 'Settings', 'The gear at the top left: appearance, text size, contrast, spelling, saving and more.'),
-        card('sun', 'Day, night or system', 'The sun button in the title bar steps through them.'),
+        card('sun', 'Daylight, night or system', 'The sun button in the title bar steps through them. Daylight is the default.'),
         card('trash', 'Recycle Bin', 'Beside the gear. Anything you delete waits here until you restore it.')),
     ],
   },

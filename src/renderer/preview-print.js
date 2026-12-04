@@ -10,7 +10,8 @@ import { baseCss, templateCss, templateById, withCasePrefs } from '../shared/tem
 import { FONTS, fontStack } from '../shared/fonts.js';
 import { toRoman, SECTION_TYPES, DISPLAY_TYPES, printDropCaps, dropCapLines } from '../shared/sections.js';
 import { termRegex } from '../shared/bookhtml.js';
-import { h, icon, toast, magnifier, popover, rangeBubble, keepCaretLow } from './ui.js';
+import { h, icon, toast, magnifier, popover, rangeBubble, keepCaretLow, coverOnPage } from './ui.js';
+import { coverStyle } from '../shared/journal.js';
 import { templateStrip } from './preview-device.js';
 
 const RECTO_TYPES = new Set(['title-page', 'dedication', 'epigraph', 'toc', 'foreword', 'preface', 'introduction', 'prologue', 'chapter', 'epilogue', 'acknowledgments', 'appendix', 'endnotes', 'bibliography', 'index', 'about-author', 'glossary', 'contributors']);
@@ -26,7 +27,7 @@ export function createPrintPreview(host, app) {
 
   /* --------------------------------------------------------- controls */
   const fontSel = h('select', { 'aria-label': 'Print font' }, h('option', { value: '' }, 'Template font'),
-    FONTS.filter((f) => !f.system && f.kind !== 'display' && f.kind !== 'mono').map((f) => h('option', { value: f.id }, f.family)));
+    FONTS.filter((f) => !f.system && f.kind !== 'display' && f.kind !== 'mono' && f.kind !== 'hand').map((f) => h('option', { value: f.id }, f.family)));
   // Body type size of the printed book: 9–14 pt in half points.
   const sizeSel = h('input', { type: 'range', min: 9, max: 14, step: 0.5, 'aria-label': 'Font size', 'aria-valuetext': '', class: 'pv-size pp-size' });
   const sayPt = () => sizeSel.setAttribute('aria-valuetext', `${sizeSel.value} points`);
@@ -306,8 +307,7 @@ ${watermarkCss(m)}`;
     const el = h('div', { class: `pp-page pp-cover ${kind === 'front' ? 'recto' : 'verso'}` });
     const key = kind === 'front' ? 'cover' : 'backCover';
     if (src) { const img = h('img', { src: 'book://current/' + src.split('/').map(encodeURIComponent).join('/'), alt: coverAlt(book, key) }); img.style.cssText = coverImgCss(coverOpts(book, key), trimCoverMargins(metrics().t)); el.classList.add(`ext-${coverOpts(book, key).extent}`); el.append(img); }
-    else if (kind === 'front') el.append(h('div', { class: 'cover-gen' }, h('div', { class: 'cg-title' }, book.title || 'Untitled'), book.subtitle ? h('div', { class: 'cg-sub' }, book.subtitle) : null, h('div', { class: 'cg-author' }, book.author || ''), h('div', { class: 'cg-hint' }, 'Add a cover image in Book › Cover')));
-    else el.append(h('div', { class: 'back-gen' }, h('p', {}, book.description || 'Add a back-cover image or a book description in Book settings.'), h('div', { class: 'bg-isbn' }, book.isbn ? `ISBN ${book.isbn}` : '')));
+    else el.append(coverOnPage(book, kind !== 'front', { coverStyle: coverStyle(book), font: fontStack(templateById(book.template).head) })); // the same color and material, front and back
     el.append(h('div', { class: 'pp-shade' }));
     return el;
   }
@@ -426,7 +426,8 @@ ${watermarkCss(m)}`;
     return out;
   }
 
-  async function exportPdf() {
+  /** The PDF: saved (Export › PDF), or with preview: true shown in a Preview window. */
+  async function exportPdf({ preview = false } = {}) {
     restyle();
     computeLayout();
     const idx = indexPageMap();
@@ -452,8 +453,8 @@ html,body{margin:0;padding:0;background:#fff}
 .pp-page.cover{background:#fff}
 ${styleEl.textContent}
 </style></head><body>${parts.join('\n')}</body></html>`;
-    toast('Rendering PDF…');
-    return window.myBookEditor.exportPdf({ html, widthIn: m.t.w, heightIn: m.t.h, title: app.book.title });
+    toast(preview ? 'Preparing the preview…' : 'Rendering PDF…');
+    return (preview ? window.myBookEditor.previewPdf : window.myBookEditor.exportPdf)({ html, widthIn: m.t.w, heightIn: m.t.h, title: app.book.title });
   }
 
   return {

@@ -12,7 +12,18 @@ function relabel(md, prefix) {
 
 /** Chapter Markdown built from its scenes. */
 /** Chapter Markdown from its scenes. Scenes marked `exclude` are left out unless `all`. */
-export function joinScenes(scenes, contents, { all = false } = {}) {
+export function joinScenes(scenes, contents, { all = false, headings = false } = {}) {
+  if (headings) {
+    // A journal's sub-entries: each under its own title (a heading), with no scene breaks between.
+    // An untitled one (usually the entry's own opening text) just follows on.
+    const parts = (scenes || []).map((sc, i) => {
+      if (!all && sc.exclude) return '';
+      const text = relabel(String(contents[sc.id] || '').trim(), `s${i + 1}-`);
+      const title = String(sc.title || '').replace(/\s+/g, ' ').trim();
+      return [title ? `### ${title.replace(/^#+\s*/, '')}` : '', text].filter(Boolean).join('\n\n');
+    }).filter(Boolean);
+    return parts.length ? `${parts.join('\n\n')}\n` : '';
+  }
   const parts = (scenes || []).map((sc, i) => (!all && sc.exclude ? '' : relabel(String(contents[sc.id] || '').trim(), `s${i + 1}-`))).filter(Boolean);
   return parts.length ? `${parts.join('\n\n* * *\n\n')}\n` : '';
 }

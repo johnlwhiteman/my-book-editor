@@ -11,8 +11,9 @@
 //    the link itself, src/shared/linkinfo.js); links you open go to your own
 //    browser, outside the app.
 //  • No telemetry, crash reporting, or auto-update.
-import { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, nativeTheme, nativeImage } from 'electron';
+import { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, nativeTheme, nativeImage, screen } from 'electron';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import fsSync from 'node:fs';
 import { promises as fs } from 'node:fs';
 import {
@@ -20,6 +21,7 @@ import {
 } from './bookstore.js';
 import { buildEpub } from './export-epub.js';
 import { buildDocx } from './export-docx.js';
+import { buildScreenplayDocx } from './export-screenplay-docx.js';
 import { buildMarkdown } from './export-markdown.js';
 import { buildText } from './export-txt.js';
 import { buildRtf } from './export-rtf.js';
@@ -44,6 +46,9 @@ let win = null;
 let bookDir = null; // the only folder the renderer may touch
 let allowClose = false;
 const exportPages = new Map(); // token → html for PDF rendering
+const scriptPdfs = new Map(); // token → the latest screenplay preview PDFs (in memory, served as book://preview/<token>.pdf)
+const previewFiles = new Set(); // temporary PDFs shown in Preview windows (removed when closed, or at quit)
+app.on('will-quit', () => { for (const f of previewFiles) { try { fsSync.rmSync(f, { force: true }); } catch { /* gone */ } } });
 
 const CSP = [
   "default-src 'none'",
@@ -89,7 +94,7 @@ app.setAboutPanelOptions({
   applicationName: 'My Book Editor',
   applicationVersion: app.getVersion(),
   copyright: 'Your words stay on your computer.',
-  credits: 'Write, design and publish books, privately.',
+  credits: 'Write books, journals and diaries, and screenplays — privately, on your own computer.',
   iconPath: APP_ICON,
 });
 
@@ -150,14 +155,17 @@ function handle(channel, fn) {
 /** Move pictures the book no longer uses to the Trash (see bookstore.trashUnusedAssets). */
 const tidyAssets = (dir) => trashUnusedAssets(dir, (p) => shell.trashItem(p)).catch(() => []);
 
+/** Books, and journals and diaries (kind 'journal'). Older versions also made screenplays, notebooks and papers. */
+const OPENABLE_KINDS = ['book', 'journal', 'screenplay'];
 async function openBookAt(dir) {
   await tidyAssets(dir); // a picture deleted before the app was last quit
   const data = await loadBook(dir);
-  if (data.book?.kind && data.book.kind !== 'book') throw new Error('That project isn’t a book. This version of My Book Editor opens books only.');
+  if (data.book?.kind && !OPENABLE_KINDS.includes(data.book.kind)) throw new Error('That project isn’t a book or a journal. This version of My Book Editor opens books and journals only.');
   bookDir = dir;
-  await researchFolder.ensureReadme(dir, data.book.title).catch(() => {}); // older books get research/README.md too
+  if (data.book.kind !== 'journal') await researchFolder.ensureReadme(dir, data.book.title).catch(() => {}); // older books get research/README.md too (journals have no Research)
   await addRecent(dir, data.book.title);
   win?.setTitle(`${data.book.title || 'Untitled'} — My Book Editor`);
+  setJournalMenus(data.book.kind === 'journal');
   return data;
 }
 
@@ -190,6 +198,11 @@ function registerProtocols() {
   protocol.handle('book', async (req) => {
     const url = new URL(req.url);
     const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+    // The screenplay's PDF preview, kept in memory: Chromium's PDF viewer shows it in the preview pane.
+    if (url.host === 'preview') {
+      const pdf = scriptPdfs.get(rel.replace(/\.pdf$/, ''));
+      return pdf ? new Response(pdf, { headers: { 'content-type': 'application/pdf', 'cache-control': 'no-store' } }) : new Response('Not found', { status: 404 });
+    }
     if (url.host !== 'current' || !bookDir) return new Response('Not found', { status: 404 });
     if (!isAssetPath(rel)) return new Response('Not found', { status: 404 });
     try {
@@ -243,9 +256,42 @@ const overlay = () => (nativeTheme.shouldUseDarkColors
   ? { color: '#00000000', symbolColor: '#e8e6e3', height: 52 }
   : { color: '#00000000', symbolColor: '#1d1d1f', height: 52 });
 
+/* The Library opens in a compact window; a book or journal gets a big one (and the Library shrinks it back). */
+const LIB_SIZE = { width: 860, height: 620 };
+const LIB_MIN = { width: 420, height: 460 };
+const BOOK_SIZE = { width: 1480, height: 940 };
+const BOOK_MIN = { width: 1080, height: 660 };
+let bookBounds = null; // the size a book last had, to return to
+function fitWindow(mode, want0 = null) {
+  if (!win || win.isDestroyed() || win.isFullScreen()) return;
+  const area = screen.getDisplayMatching(win.getBounds()).workArea;
+  const cur = win.getBounds();
+  const wasMax = win.isMaximized();
+  let want;
+  if (mode === 'library') {
+    if (wasMax) return; // a maximized window stays as you made it
+    if (cur.width > LIB_SIZE.width || cur.height > LIB_SIZE.height) bookBounds = cur;
+    win.setMinimumSize(LIB_MIN.width, LIB_MIN.height);
+    // As wide as the Library's books (the renderer measures them), up to a sensible width.
+    const zoomK = win.webContents.getZoomFactor?.() || 1;
+    const w = Number(want0?.width) > 0 ? Math.round(Math.min(1180, Math.max(LIB_MIN.width, want0.width * zoomK))) : LIB_SIZE.width;
+    want = { width: Math.min(area.width, w), height: Math.min(cur.height, LIB_SIZE.height) };
+  } else {
+    win.setMinimumSize(Math.min(BOOK_MIN.width, area.width), Math.min(BOOK_MIN.height, area.height));
+    if (wasMax) return;
+    const b = bookBounds || BOOK_SIZE;
+    want = { width: Math.min(area.width, Math.max(cur.width, b.width)), height: Math.min(area.height, Math.max(cur.height, b.height)) };
+  }
+  if (want.width === cur.width && want.height === cur.height) return;
+  // Keep the window's center where it was, inside the screen.
+  const x = Math.round(Math.min(Math.max(area.x, cur.x + (cur.width - want.width) / 2), area.x + area.width - want.width));
+  const y = Math.round(Math.min(Math.max(area.y, cur.y + (cur.height - want.height) / 2), area.y + area.height - want.height));
+  win.setBounds({ x, y, ...want }, true);
+}
+
 function createWindow() {
   win = new BrowserWindow({
-    width: 1480, height: 940, minWidth: 1080, minHeight: 660,
+    width: LIB_SIZE.width, height: LIB_SIZE.height, minWidth: LIB_MIN.width, minHeight: LIB_MIN.height, // opens on the Library, compact
     title: 'My Book Editor',
     icon: APP_ICON,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1e1e' : '#f5f5f7',
@@ -305,7 +351,7 @@ async function writePrefs(p) { await fs.writeFile(prefsFile(), JSON.stringify(p,
 let closeTimer = null;
 
 /* App settings the user controls. Paths are only ever set through a folder chooser. */
-const SETTINGS_DEFAULTS = { dateFormat: DEFAULT_DATE_FORMAT, autosave: true, autosaveSeconds: 5, rememberLastDir: true, theme: 'system', skin: 'classic', a11yFont: false, a11yContrast: false, a11yMotion: false, a11yFocus: false, a11ySpacing: 'normal', uiZoom: 1, spellDialect: 'american', uiLanguage: 'en-US', spellStyle: true, dictionary: [], goalsOn: true, goalAuthors: null, customGenres: [], toolbarPos: 'top', paneOrder: ['binder', 'editor', 'preview'], editorFont: '', editorFontSync: false, sentenceSpacing: 'one' };
+const SETTINGS_DEFAULTS = { dateFormat: DEFAULT_DATE_FORMAT, autosave: true, autosaveSeconds: 5, rememberLastDir: true, theme: 'light', skin: 'classic', a11yFont: false, a11yContrast: false, a11yMotion: false, a11yFocus: false, a11ySpacing: 'normal', uiZoom: 1, spellDialect: 'american', uiLanguage: 'en-US', spellStyle: true, dictionary: [], goalsOn: true, goalAuthors: null, customGenres: [], toolbarPos: 'top', paneOrder: ['binder', 'editor', 'preview'], editorFont: '', editorFontSync: false, sentenceSpacing: 'one' };
 const SKINS = ['classic', 'paper', 'porcelain', 'linen', 'batik', 'seigaiha', 'washi', 'talavera', 'mudcloth', 'kuba', 'koru', 'meander', 'selbu', 'andean', 'contrast'];
 function cleanSettings(p) {
   const secs = Number(p.autosaveSeconds);
@@ -316,7 +362,7 @@ function cleanSettings(p) {
     autosaveSeconds: Number.isFinite(secs) ? Math.max(1, Math.min(600, Math.round(secs))) : SETTINGS_DEFAULTS.autosaveSeconds,
     rememberLastDir: p.rememberLastDir !== false,
     lastDir: typeof p.lastDir === 'string' && path.isAbsolute(p.lastDir) ? p.lastDir : '',
-    theme: ['system', 'light', 'dark'].includes(p.theme) ? p.theme : 'system',
+    theme: ['system', 'light', 'dark'].includes(p.theme) ? p.theme : 'light', // Daylight by default
     skin: SKINS.includes(p.skin) ? p.skin : 'classic',
     // Vision and comfort.
     a11yFont: p.a11yFont === true,
@@ -373,13 +419,17 @@ async function uiZoom(dir) {
   win.webContents.send('menu', 'ui-zoom-changed');
 }
 
+/** Menus for a journal (true) or a book or the Library (false). */
+function setJournalMenus(on) { if (menuLook.journal !== on) { menuLook.journal = on; buildMenu(); } }
+
 function send(cmd) { return () => win?.webContents.send('menu', cmd); }
 
 // View › Appearance and View › Skin show the current choice (kept here so the menu can be rebuilt).
 const SKIN_NAMES = { classic: 'Classic', paper: 'Paper', porcelain: 'Porcelain', linen: 'Linen', batik: 'Batik', seigaiha: 'Seigaiha', washi: 'Washi', talavera: 'Talavera', mudcloth: 'Bògòlan', kuba: 'Kuba', koru: 'Kōwhaiwhai', meander: 'Greek Key', selbu: 'Selbu', andean: 'Andean', contrast: 'High Contrast' };
-const menuLook = { skin: 'classic', theme: 'system', uiZoom: 1, contrast: 0, highContrast: false };
+// journal: a journal or diary is open, so the menus leave out the tools a journal doesn't use.
+const menuLook = { skin: 'classic', theme: 'light', uiZoom: 1, contrast: 0, highContrast: false, journal: false };
 const lookMenus = () => [
-  { label: t('Appearance'), submenu: [['system', 'System'], ['light', 'Day'], ['dark', 'Night']].map(([id, name]) => ({ label: t(name), type: 'radio', checked: menuLook.theme === id, click: send(`theme:${id}`) })) },
+  { label: t('Appearance'), submenu: [['system', 'System'], ['light', 'Daylight'], ['dark', 'Night']].map(([id, name]) => ({ label: t(name), type: 'radio', checked: menuLook.theme === id, click: send(`theme:${id}`) })) },
   { label: t('Skins'), submenu: SKINS.map((id) => ({ label: t(SKIN_NAMES[id] || id), type: 'radio', checked: menuLook.skin === id, click: send(`skin:${id}`) })) },
   // Contrast and High contrast live in Settings › Vision & Comfort only.
 ];
@@ -394,6 +444,7 @@ const textSizeMenu = () => ({ label: t('Text Size'), submenu: [
 
 function buildMenu() {
   const mac = process.platform === 'darwin';
+  const J = menuLook.journal;
   const template = [
     ...(mac ? [{ label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, { label: t('Settings…'), accelerator: 'Cmd+,', click: send('open-settings') }, { type: 'separator' }, { role: 'services' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] }] : []),
     {
@@ -406,17 +457,25 @@ function buildMenu() {
         { label: t('Back Up Book…'), accelerator: 'CmdOrCtrl+Shift+S', click: send('backup-book') },
         ...(mac ? [] : [{ type: 'separator' }, { label: t('Settings…'), accelerator: 'Ctrl+,', click: send('open-settings') }]),
         { type: 'separator' },
-        { label: t('New Chapter'), accelerator: 'CmdOrCtrl+Shift+N', click: send('new-chapter') },
-        { label: t('New Scene'), accelerator: 'CmdOrCtrl+Alt+N', click: send('new-scene') },
-        { label: t('Split Scene at Cursor'), accelerator: 'CmdOrCtrl+Alt+K', click: send('split-scene') },
+        { label: t(J ? 'New Entry' : 'New Chapter'), accelerator: 'CmdOrCtrl+Shift+N', click: send('new-chapter') },
+        { label: t(J ? 'New Sub-entry' : 'New Scene'), accelerator: 'CmdOrCtrl+Alt+N', click: send('new-scene') },
+        { label: t(J ? 'Split Sub-entry at Cursor' : 'Split Scene at Cursor'), accelerator: 'CmdOrCtrl+Alt+K', click: send('split-scene') },
         { type: 'separator' },
-        { label: t('Export EPUB…'), click: send('export-epub') },
-        { label: t('Export Markdown…'), click: send('export-md') },
-        { label: t('Export MOBI (older Kindles)…'), click: send('export-mobi') },
-        { label: t('Export PDF (Print)…'), accelerator: 'CmdOrCtrl+P', click: send('export-pdf') },
-        { label: t('Export RTF…'), click: send('export-rtf') },
-        { label: t('Export Plain Text…'), click: send('export-txt') },
-        { label: t('Export Word…'), click: send('export-docx') },
+        // A journal prints, or exports to PDF or Word; a book has every format.
+        ...(J ? [
+          { label: t('Preview & Print…'), accelerator: 'CmdOrCtrl+P', click: send('export-preview') },
+          { label: t('Export PDF…'), click: send('export-pdf') },
+          { label: t('Export Word…'), click: send('export-docx') },
+        ] : [
+          { label: t('Preview PDF…'), click: send('export-preview') },
+          { label: t('Export EPUB…'), click: send('export-epub') },
+          { label: t('Export Markdown…'), click: send('export-md') },
+          { label: t('Export MOBI (older Kindles)…'), click: send('export-mobi') },
+          { label: t('Export PDF (Print)…'), accelerator: 'CmdOrCtrl+P', click: send('export-pdf') },
+          { label: t('Export RTF…'), click: send('export-rtf') },
+          { label: t('Export Plain Text…'), click: send('export-txt') },
+          { label: t('Export Word…'), click: send('export-docx') },
+        ]),
         { type: 'separator' },
         { label: t('Show Book Folder'), click: send('reveal') },
         ...(mac ? [] : [{ type: 'separator' }, { role: 'quit' }]),
@@ -426,9 +485,9 @@ function buildMenu() {
     {
       label: t('View'),
       submenu: [
-        { label: t('Device Preview'), accelerator: 'CmdOrCtrl+Alt+1', click: send('view-device') },
-        { label: t('Print Preview'), accelerator: 'CmdOrCtrl+Alt+2', click: send('view-print') },
-        { label: t('Insights'), accelerator: 'CmdOrCtrl+Alt+3', click: send('view-stats') },
+        { label: t('Device Preview'), accelerator: 'CmdOrCtrl+Alt+1', click: send('view-device'), visible: !J },
+        { label: t('Print Preview'), accelerator: 'CmdOrCtrl+Alt+2', click: send('view-print'), visible: !J },
+        { label: t('Insights'), accelerator: 'CmdOrCtrl+Alt+3', click: send('view-stats'), visible: !J },
         { type: 'separator' },
         { label: t('Zoom In Text'), accelerator: 'CmdOrCtrl+=', click: send('zoom-in') },
         { label: t('Zoom In Text '), accelerator: 'CmdOrCtrl+Plus', visible: false, acceleratorWorksWhenHidden: true, click: send('zoom-in') },
@@ -440,17 +499,17 @@ function buildMenu() {
         { type: 'separator' },
         { label: t('Focus on Writing'), accelerator: 'CmdOrCtrl+Shift+F', click: send('focus-mode') },
         { label: t('Focus on Preview'), accelerator: 'CmdOrCtrl+Alt+P', click: send('toggle-preview') },
-        { label: t('Characters'), click: send('open-characters') },
-        { label: t('Plot Board'), accelerator: 'CmdOrCtrl+Alt+L', click: send('open-plot-board') },
-        { label: t('Story Timeline'), click: send('open-timeline') },
-        { label: t('Goals'), click: send('open-history') },
+        { label: t('Characters'), click: send('open-characters'), visible: !J },
+        { label: t('Plot Board'), accelerator: 'CmdOrCtrl+Alt+L', click: send('open-plot-board'), visible: !J },
+        { label: t('Story Timeline'), click: send('open-timeline'), visible: !J },
+        { label: t('Goals'), click: send('open-history'), visible: !J },
         { type: 'separator' },
         { label: t('Search Book'), accelerator: 'CmdOrCtrl+F', click: send('content-search') },
         { label: t('Find and Replace'), accelerator: 'CmdOrCtrl+Shift+H', click: send('find-replace') },
         { label: t('Check Spelling and Grammar (F7)'), click: send('spell-check') },
-        { label: t('Audit Book…'), click: send('audit-book') },
+        { label: t('Audit Book…'), click: send('audit-book'), visible: !J },
         { label: t('Show / Hide Comments'), accelerator: 'CmdOrCtrl+Alt+C', click: send('toggle-comments') },
-        { label: t('Proofreading'), accelerator: 'CmdOrCtrl+Alt+R', click: send('toggle-review') },
+        { label: t('Proofreading'), accelerator: 'CmdOrCtrl+Alt+R', click: send('toggle-review'), visible: !J },
         { label: t('Toggle Sidebar'), accelerator: MAC ? 'Cmd+Ctrl+S' : 'Ctrl+Shift+B', click: send('toggle-sidebar') },
         { type: 'separator' }, { role: 'togglefullscreen' },
         ...(isDev ? [{ role: 'toggleDevTools' }] : []),
@@ -467,6 +526,7 @@ function buildMenu() {
 function registerIpc() {
   handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, electron: process.versions.electron }));
   handle('app:close-ready', () => { allowClose = true; setImmediate(() => win?.close()); });
+  handle('app:fit-window', (m, size) => fitWindow(m === 'library' ? 'library' : 'book', size && typeof size === 'object' ? { width: +size.width || 0 } : null));
   handle('app:close-hold', () => { clearTimeout(closeTimer); return true; });
 
   /* ---- settings */
@@ -531,7 +591,7 @@ function registerIpc() {
   handle('book:recent', () => getRecent());
   /** Back to the Library: the book is saved and closed, so the renderer may no longer touch its folder. */
   // The window has saved before it closes the book; pictures deleted from the text go now.
-  handle('book:close', async () => { const dir = bookDir; bookDir = null; win?.setTitle('My Book Editor'); if (dir) await tidyAssets(dir); return true; });
+  handle('book:close', async () => { const dir = bookDir; bookDir = null; win?.setTitle('My Book Editor'); setJournalMenus(false); if (dir) await tidyAssets(dir); return true; });
 
   // Books live in ./local/books (or ~/Documents/My Book Editor) by default; other parents must be
   // picked by the user through the native folder chooser first.
@@ -574,8 +634,8 @@ function registerIpc() {
           if (!img.isEmpty()) cover = img.resize({ width: 360, quality: 'good' }).toDataURL();
         } catch { /* unreadable cover */ }
       }
-      if (sum.kind !== 'book') return; // screenplays, notebooks and papers from older versions aren't shown
-      seen.set(dir, { files: sum.files || 0, dir, title: sum.title, subtitle: sum.subtitle, genre: sum.genre, author: sum.author, words: sum.words, goal: sum.goal, modified: sum.modified, opened: opened || '', cover, template: sum.template, kind: sum.kind, format: sum.format });
+      if (!OPENABLE_KINDS.includes(sum.kind)) return; // screenplays, notebooks and papers from older versions aren't shown
+      seen.set(dir, { files: sum.files || 0, dir, title: sum.title, subtitle: sum.subtitle, logline: sum.logline || '', genre: sum.genre, author: sum.author, words: sum.words, goal: sum.goal, modified: sum.modified, opened: opened || '', cover, template: sum.template, coverTone: sum.coverTone, kind: sum.kind, format: sum.format });
     };
     for (const r of await getRecent()) await add(r.dir, r.opened);
     customLibrary = cleanSettings(await readPrefs()).libraryDir;
@@ -652,7 +712,7 @@ function registerIpc() {
     if (!(await knownProject(dir))) throw new Error('That project couldn’t be found.');
     // Deleting happens from the Library, where no book is open: let go of the
     // folder if it was the last one open, so it can move to the Trash.
-    if (bookDir && path.resolve(bookDir) === path.resolve(dir)) { bookDir = null; win?.setTitle('My Book Editor'); }
+    if (bookDir && path.resolve(bookDir) === path.resolve(dir)) { bookDir = null; win?.setTitle('My Book Editor'); setJournalMenus(false); }
     await shell.trashItem(dir);
     const list = (await getRecent()).filter((r) => r.dir !== dir);
     await fs.writeFile(recentFile(), JSON.stringify(list, null, 2), { mode: 0o600 });
@@ -734,7 +794,7 @@ function registerIpc() {
       try { await fs.access(dir); dir = path.join(base, `${name}-${i}`); } catch { break; }
     }
     await createBook(dir, book, contents);
-    await researchFolder.ensureReadme(dir, book?.title).catch(() => {}); // research/README.md, made with the book
+    if (book?.kind !== 'journal') await researchFolder.ensureReadme(dir, book?.title).catch(() => {}); // research/README.md, made with the book
     await rememberDir(base);
     return openBookAt(dir);
   });
@@ -967,6 +1027,36 @@ function registerIpc() {
     return shell.openExternal(u.toString());
   });
 
+  // Screenplays: Final Draft, Fountain and laid-out text (made in the renderer), and Word.
+  handle('export:scriptFile', async ({ ext, label, title, text }) => {
+    requireBook();
+    if (!['fdx', 'fountain', 'txt'].includes(ext) || typeof text !== 'string' || text.length > 50 * 1024 * 1024) throw new Error('Bad export');
+    const out = await saveTarget({ title }, ext, String(label || ext));
+    if (!out) return null;
+    await fs.writeFile(out, text, 'utf8');
+    reveal(out);
+    return out;
+  });
+  handle('export:scriptDocx', async ({ elements, meta }) => {
+    requireBook();
+    if (!Array.isArray(elements)) throw new Error('Bad export');
+    const out = await saveTarget({ title: meta?.title }, 'docx', 'Word document');
+    if (!out) return null;
+    await fs.writeFile(out, await buildScreenplayDocx({ elements, meta: meta || {} }));
+    reveal(out);
+    return out;
+  });
+  /** A script to import: Final Draft (.fdx), Fountain (.fountain, .spmd) or plain text. */
+  handle('screenplay:import', async () => {
+    const res = await dialog.showOpenDialog(win, { title: 'Import a Screenplay', buttonLabel: 'Import', properties: ['openFile'], filters: [{ name: 'Screenplays', extensions: ['fdx', 'fountain', 'spmd', 'txt', 'text'] }] });
+    if (res.canceled || !res.filePaths[0]) return null;
+    const file = res.filePaths[0];
+    const st = await fs.stat(file);
+    if (st.size > 20 * 1024 * 1024) throw new Error('That file is too large to be a script');
+    const ext = path.extname(file).slice(1).toLowerCase();
+    return { name: path.basename(file), ext, text: await fs.readFile(file, 'utf8') };
+  });
+
   handle('export:epub', async ({ book, contents }) => {
     const dir = requireBook();
     const out = await saveTarget(book, 'epub', 'EPUB e-book');
@@ -1038,6 +1128,58 @@ function registerIpc() {
     await fs.writeFile(out, pdf);
     reveal(out);
     return out;
+  });
+
+  /**
+   * Preview: the PDF, exactly as it will be, in its own window (Chromium's PDF viewer, which can
+   * also print it, portrait and landscape pages alike). The file is temporary and goes away with
+   * the window. Saving it is Export › PDF.
+   */
+  handle('export:preview', async ({ html, widthIn, heightIn, title }) => {
+    requireBook();
+    const pdf = await renderPdf(String(html), Number(widthIn), Number(heightIn));
+    const file = path.join(app.getPath('temp'), `my-book-editor-preview-${crypto.randomUUID()}.pdf`);
+    await fs.writeFile(file, pdf, { mode: 0o600 });
+    previewFiles.add(file);
+    const pv = new BrowserWindow({
+      width: 1000, height: 980, title: `Preview — ${String(title || 'Untitled').slice(0, 80)}`, parent: win || undefined,
+      autoHideMenuBar: true, backgroundColor: '#525659', icon: APP_ICON,
+      webPreferences: { plugins: true, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
+    });
+    pv.on('closed', () => { previewFiles.delete(file); fs.rm(file, { force: true }).catch(() => {}); });
+    await pv.loadURL(pathToFileURL(file).href);
+    return true;
+  });
+
+  /** A screenplay's preview: the script as a PDF, exactly as Export › PDF makes it, shown in the preview pane. */
+  handle('screenplay:pdf', async ({ html, widthIn, heightIn }) => {
+    requireBook();
+    const pdf = await renderPdf(String(html), Number(widthIn), Number(heightIn));
+    const token = crypto.randomUUID();
+    scriptPdfs.set(token, pdf);
+    while (scriptPdfs.size > 3) scriptPdfs.delete(scriptPdfs.keys().next().value);
+    return `book://preview/${token}.pdf`;
+  });
+
+  /** Print a journal: its pages, laid out for paper, go to the system's print dialog. */
+  handle('export:print', async ({ html, widthIn, heightIn }) => {
+    requireBook();
+    if (!(widthIn > 2 && widthIn < 20 && heightIn > 2 && heightIn < 20)) throw new Error('Bad page size');
+    const token = crypto.randomUUID();
+    exportPages.set(token, String(html));
+    const pw = new BrowserWindow({ show: false, width: 900, height: 1200, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false } });
+    try {
+      await pw.loadURL(`app://lutefisk/__export/${token}`);
+      await pw.webContents.executeJavaScript(`Promise.all([document.fonts.ready, ...[...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))]).then(() => true)`);
+      // Automated tests only (never in packaged builds): no dialog to answer, so print nothing.
+      if (!app.isPackaged && process.env.MYBOOKEDITOR_TEST_OUT) return true;
+      return await new Promise((resolve) => {
+        pw.webContents.print({ silent: false, printBackground: true, pageSize: Math.abs(widthIn - 8.5) < 0.05 ? 'Letter' : 'A4' }, (ok) => resolve(!!ok));
+      });
+    } finally {
+      exportPages.delete(token);
+      pw.destroy();
+    }
   });
 }
 

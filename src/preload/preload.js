@@ -6,7 +6,7 @@ const call = (ch) => (...args) => ipcRenderer.invoke(ch, ...args);
 // View › Text Size, Appearance, Skin and Contrast.
 const LOOK_COMMANDS = new Set(['theme:system', 'theme:light', 'theme:dark', 'ui-zoom-changed', 'contrast:-1', 'contrast:0', 'contrast:1', 'contrast:2', 'size:1', 'size:1.25', 'size:1.5', 'size:1.75', 'size:2', ...['classic', 'batik', 'seigaiha', 'washi', 'talavera', 'mudcloth', 'kuba', 'koru', 'meander', 'selbu', 'andean', 'contrast'].map((s) => `skin:${s}`)]);
 const MENU_COMMANDS = new Set([
-  'new-book', 'open-book', 'library', 'save', 'new-chapter', 'new-scene', 'split-scene', 'export-epub', 'export-pdf', 'export-docx', 'export-md', 'help', 'tour', 'export-rtf', 'export-txt', 'export-mobi', 'reveal',
+  'new-book', 'open-book', 'library', 'save', 'new-chapter', 'new-scene', 'split-scene', 'export-epub', 'export-pdf', 'export-print', 'export-preview', 'export-docx', 'export-md', 'help', 'tour', 'export-rtf', 'export-txt', 'export-mobi', 'reveal',
   'view-device', 'view-print', 'view-stats', 'flush-and-close', 'zoom-in', 'zoom-out', 'zoom-reset', 'toggle-sidebar', 'focus-mode', 'toggle-preview', 'toggle-comments', 'content-search', 'open-characters', 'open-plot', 'find-in-chapter', 'open-plot-board', 'open-timeline', 'spell-check', 'open-history', 'open-settings', 'backup-book', 'find-replace', 'audit-book',
 ]);
 
@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('myBookEditor', {
   info: call('app:info'),
   closeReady: call('app:close-ready'),
   closeHold: call('app:close-hold'),
+  fitWindow: call('app:fit-window'),
   getSettings: call('settings:get'),
   setSettings: call('settings:set'),
   chooseSettingsDir: call('settings:chooseDir'),
@@ -52,7 +53,13 @@ contextBridge.exposeInMainWorld('myBookEditor', {
   openExternal: call('shell:open'),
   exportEpub: call('export:epub'),
   exportDocx: call('export:docx'),
+  exportScriptFile: call('export:scriptFile'),
+  exportScriptDocx: call('export:scriptDocx'),
+  importScreenplay: call('screenplay:import'),
   exportPdf: call('export:pdf'),
+  previewPdf: call('export:preview'),
+  scriptPdf: call('screenplay:pdf'),
+  printPages: call('export:print'),
   exportMarkdown: call('export:md'),
   exportRtf: call('export:rtf'),
   exportText: call('export:txt'),

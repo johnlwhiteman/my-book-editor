@@ -8,7 +8,8 @@ import { DEVICES, DEVICE_GROUPS, deviceById } from './devices.js';
 import { FONTS, fontStack } from '../shared/fonts.js';
 import { baseCss, templateCss, templateById, withCasePrefs } from '../shared/templates.js';
 import { ebookDropCaps, dropCapLines } from '../shared/sections.js';
-import { h, icon, assetUrl, magnifier, rangeBubble, popover, keepCaretLow } from './ui.js';
+import { h, icon, assetUrl, magnifier, rangeBubble, popover, keepCaretLow, coverOnPage } from './ui.js';
+import { coverStyle } from '../shared/journal.js';
 
 const THEMES = {
   light: { bg: '#ffffff', fg: '#151515', ui: '#7a7a7a' },
@@ -145,7 +146,7 @@ export function createDevicePreview(host, app) {
     DEVICE_GROUPS.map((g) => h('optgroup', { label: g }, DEVICES.filter((d) => d.group === g).map((d) => h('option', { value: d.id }, d.name)))));
   const fontSel = h('select', { 'aria-label': 'Reading font', class: 'pv-font' },
     h('option', { value: '' }, 'Template font'),
-    h('optgroup', { label: 'Included fonts' }, FONTS.filter((f) => !f.system && f.kind !== 'display' && f.kind !== 'mono').map((f) => h('option', { value: f.id }, f.family + (f.note ? ` — ${f.note}` : '')))),
+    h('optgroup', { label: 'Included fonts' }, FONTS.filter((f) => !f.system && f.kind !== 'display' && f.kind !== 'mono' && f.kind !== 'hand').map((f) => h('option', { value: f.id }, f.family + (f.note ? ` — ${f.note}` : '')))),
     h('optgroup', { label: 'Device fonts (if installed)' }, FONTS.filter((f) => f.system).map((f) => h('option', { value: f.id }, `${f.family} — ${f.note}`))));
   // Text size: 100% is the normal reading size; from 50% to 200%.
   // Stored as points (book.preview.fontPt; 11 pt = 100%), so older settings carry over.
@@ -565,7 +566,7 @@ ${ff ? `.scr .scr-flow .bk, .scr .scr-flow .bk .bk-body p{font-family:${ff};}` :
         r.textContent = `${pct}%`;
     }
     const sectionPart = `${last.sectionTitle || 'Section'} · ${page + 1} of ${pages}`;
-    pageLbl.textContent = special === 'cover' ? 'Front cover' : special === 'end' ? (app.book.backCover ? 'Back cover' : 'End of book') : sectionPart;
+    pageLbl.textContent = special === 'cover' ? 'Front cover' : special === 'end' ? 'Back cover' : sectionPart;
     const frac = special === 'cover' ? 0 : special === 'end' ? 1 : last.total ? Math.min(1, (last.before + ((page + 1) / pages) * last.chars) / last.total) : 0;
     progress.firstChild.style.width = `${(frac * 100).toFixed(1)}%`;
     prevBtn.disabled = special === 'cover';
@@ -585,12 +586,8 @@ ${ff ? `.scr .scr-flow .bk, .scr .scr-flow .bk .bk-body p{font-family:${ff};}` :
       img.style.cssText = coverImgCss(o, { x: 7, top: 6, bottom: 6 });
       return h('div', { class: `cover-box ext-${o.extent}` }, img);
     }
-    if (kind === 'cover') {
-      return h('div', { class: 'cover-gen' }, h('div', { class: 'cg-title' }, book.title || 'Untitled'), book.subtitle ? h('div', { class: 'cg-sub' }, book.subtitle) : null, h('div', { class: 'cg-author' }, book.author || ''),
-        h('div', { class: 'cg-hint' }, 'No cover image yet — add one in Book › Cover'));
-    }
-    return h('div', { class: 'end-page' }, h('div', { class: 'ep-mark' }, '❦'), h('div', { class: 'ep-title' }, book.title || 'Untitled'), h('div', { class: 'ep-author' }, book.author ? `by ${book.author}` : ''),
-      h('div', { class: 'ep-note' }, 'You’ve reached the end of the book.'));
+    // No picture: the app's own cover, front or back, in the same color and material.
+    return coverOnPage(book, kind !== 'cover', { coverStyle: coverStyle(book), font: fontStack(templateById(book.template).head) });
   }
 
   function turn(dir) {

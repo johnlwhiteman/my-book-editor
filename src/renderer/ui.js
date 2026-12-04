@@ -143,6 +143,12 @@ const ICON_PATHS = {
   // Panel order: three columns.
   columns: 'M4 5h16v14H4zM9.3 5v14M14.7 5v14',
   // Tools: a magic wand.
+  // Tools: a wrench crossed with a screwdriver.
+  tools: 'M4.6 19.4L13.2 10.8M13.2 10.8a4.2 4.2 0 0 0 5.6-5.6l-2.4 2.4-2.1-.6-.6-2.1 2.4-2.4a4.2 4.2 0 0 0-2.9 8.3zM3.6 5.5l1.9-1.9 3.4 3.4-1.9 1.9zM8 8l8.3 8.3M16.3 16.3l2.6 2.6',
+  // A flowchart: two boxes and a diamond, joined.
+  flow: 'M4 3.5h6v4H4zM14 16.5h6v4h-6zM12 9.5l3 2.5-3 2.5-3-2.5zM7 7.5v4.5h2M15 12h2v4.5M7 12v6.5h7',
+  // A clapperboard (screenplays).
+  film: 'M3.5 10h17v9.5h-17zM3.5 10l1.2-4.6 15.5 4.1M8.4 6.4 9.6 10M13.4 7.7 14.6 10M3.5 13.5h17',
   wand: 'M4 20l10-10M15 4v2M15 10v2M12 7h2M16 7h2M18.5 9.5l1.5 1.5M18.5 4.5L20 3M10.5 4.5L9 3',
   // Author's Notes: a quill.
   quill: 'M20 4C13 5 8.5 9.5 6.5 16L5 20M20 4c.3 5.5-3.2 10-9.3 11.4M6.5 16c2.2 0 3.6-.3 4.2-.6M14 9.5l-5 5',
@@ -482,10 +488,53 @@ export function newCoverTone(books = []) {
   const pool = free.length ? free : COVER_TONES.map((_, i) => i);
   return pool[Math.floor(Math.random() * pool.length)];
 }
-export function generatedCover(title, author, fontFamily = "'Literata', serif", subtitle = '', tone = null) {
+export function generatedCover(title, author, fontFamily = "'Literata', serif", subtitle = '', tone = null, style = '') {
   const [bg, fg] = COVER_TONES[coverTone(title, tone)];
+  // A long word shrinks the title, so it isn't broken in the middle of the word.
+  const longest = Math.max(1, ...String(title || 'Untitled').split(/\s+/).map((w) => w.length));
+  const fit = Math.min(1, 7.5 / longest).toFixed(3);
+  // A journal looks like the real thing: a leather notebook with an elastic band, a paper label and a ribbon.
+  if (style === 'journal') {
+    return h('div', { class: 'gen-cover gc-journal', style: { '--gc-bg': bg, '--gc-fg': fg, color: fg } },
+      h('div', { class: 'gc-label', style: { fontFamily } }, h('div', { class: 'gc-title', style: { '--gc-fit': fit } }, title || 'Untitled'), subtitle ? h('div', { class: 'gc-sub' }, subtitle) : null),
+      h('div', { class: 'gc-author', style: { fontFamily } }, author || ''), h('div', { class: 'gc-band' }), h('div', { class: 'gc-ribbon' }));
+  }
+  // A screenplay: a script on three-hole paper, a colored card cover held with brass brads.
+  if (style === 'screenplay') {
+    return h('div', { class: 'gen-cover gc-script', style: { '--gc-bg': bg } },
+      h('div', { class: 'gc-brads' }, h('i'), h('i'), h('i')),
+      h('div', { class: 'gc-title', style: { '--gc-fit': fit } }, title || 'Untitled'), h('div', { class: 'gc-by' }, 'written by'), h('div', { class: 'gc-author' }, author || ''));
+  }
   return h('div', { class: 'gen-cover', style: { background: `linear-gradient(160deg, ${bg} 0%, color-mix(in srgb, ${bg} 70%, black) 100%)`, color: fg, fontFamily } },
-    h('div', { class: 'gc-rule' }), h('div', { class: 'gc-title' }, title || 'Untitled'), h('div', { class: 'gc-rule' }), subtitle ? h('div', { class: 'gc-sub' }, subtitle) : null, h('div', { class: 'gc-author' }, author || ''));
+    h('div', { class: 'gc-rule' }), h('div', { class: 'gc-title', style: { '--gc-fit': fit } }, title || 'Untitled'), h('div', { class: 'gc-rule' }), subtitle ? h('div', { class: 'gc-sub' }, subtitle) : null, h('div', { class: 'gc-author' }, author || ''));
+}
+
+/**
+ * The back cover the app makes when there's no back-cover picture: the same color and material as
+ * the front (a book's cloth color, or a journal's leather with its band and ribbon), with the
+ * description (a book's blurb) and the author. Change either cover with a picture of your own.
+ */
+export function generatedBackCover(title, author, fontFamily = "'Literata', serif", description = '', tone = null, style = '') {
+  const [bg, fg] = COVER_TONES[coverTone(title, tone)];
+  if (style === 'journal') {
+    return h('div', { class: 'gen-cover gc-journal gc-back', style: { '--gc-bg': bg, '--gc-fg': fg, color: fg } },
+      h('div', { class: 'gc-back-mark', style: { fontFamily } }, title || ''), h('div', { class: 'gc-band' }), h('div', { class: 'gc-ribbon' }));
+  }
+  // A screenplay: the back of the same card cover, brads at the bound (right) edge, the logline typed on it.
+  if (style === 'screenplay') {
+    return h('div', { class: 'gen-cover gc-script gc-back', style: { '--gc-bg': bg } },
+      h('div', { class: 'gc-brads' }, h('i'), h('i'), h('i')),
+      description ? h('div', { class: 'gc-blurb' }, description) : null,
+      h('div', { class: 'gc-back-mark' }, title || ''), h('div', { class: 'gc-author' }, author || ''));
+  }
+  return h('div', { class: 'gen-cover gc-back gc-book-back', style: { background: `linear-gradient(200deg, ${bg} 0%, color-mix(in srgb, ${bg} 70%, black) 100%)`, color: fg, fontFamily } },
+    description ? h('div', { class: 'gc-blurb' }, description) : null,
+    h('div', { class: 'gc-author' }, author || ''));
+}
+/** A generated cover filling a preview page (front or back), drawn to the page's size. */
+export function coverOnPage(book, back, { coverStyle: cs = '', font } = {}) {
+  const make = back ? generatedBackCover : generatedCover;
+  return h('div', { class: 'gen-host' }, make(book.title, book.author, font, back ? String(book.description || '').trim() : book.subtitle, book.coverTone, cs));
 }
 
 export function timeAgo(iso) {

@@ -116,7 +116,7 @@ export async function readSummary(dir) {
   const goal = { targetWords: Number.isFinite(target) && target > 0 ? Math.round(target) : 0, deadline: /^\d{4}-\d{2}-\d{2}$/.test(String(g.deadline || '')) ? g.deadline : '' };
   return {
     goal,
-    title: String(book.title || path.basename(dir)), subtitle: String(book.subtitle || ''), genre: typeof book.genre === 'string' ? book.genre.slice(0, 60) : '', author: String(book.author || ''),
+    title: String(book.title || path.basename(dir)), subtitle: String(book.subtitle || ''), logline: String(book.description || '').replace(/\s+/g, ' ').trim().slice(0, 300), genre: typeof book.genre === 'string' ? book.genre.slice(0, 60) : '', author: String(book.author || ''),
     template: String(book.template || 'classic'), coverTone: Number.isInteger(book.coverTone) ? book.coverTone : null, words, modified: modified.toISOString(), coverPath, kind: book.kind && book.kind !== 'book' ? String(book.kind) : 'book',
   };
 }
@@ -204,13 +204,19 @@ export async function writeDrawing(dir, rel, json) {
   const text = String(json || '');
   if (text.length > 8 * 1024 * 1024) throw new Error('Drawing too large');
   const data = JSON.parse(text);
-  if (!data || !['mybookeditor-drawing', 'lutefisk-drawing', 'chedditor-drawing'].includes(data.kind) || !Array.isArray(data.strokes)) throw new Error('Invalid drawing');
-  data.kind = 'mybookeditor-drawing';
+  // A drawing (strokes), a Mermaid diagram (its text) or a flowchart (shapes and arrows).
+  const prefix = data?.kind === 'mybookeditor-mermaid' ? 'diagram' : data?.kind === 'mybookeditor-flowchart' ? 'flowchart' : 'drawing';
+  if (prefix === 'diagram') { if (typeof data.source !== 'string' || data.source.length > 200000) throw new Error('Invalid diagram'); }
+  else if (prefix === 'flowchart') { if (!Array.isArray(data.nodes) || !Array.isArray(data.edges)) throw new Error('Invalid flowchart'); }
+  else {
+    if (!data || !['mybookeditor-drawing', 'lutefisk-drawing', 'chedditor-drawing'].includes(data.kind) || !Array.isArray(data.strokes)) throw new Error('Invalid drawing');
+    data.kind = 'mybookeditor-drawing';
+  }
   await fs.mkdir(path.join(dir, 'assets'), { recursive: true });
   let target = rel && /^assets\/[A-Za-z0-9._-]+\.json$/.test(rel) ? rel : null;
   if (!target) {
     for (let i = 1; ; i++) {
-      const name = `assets/drawing-${i}.json`;
+      const name = `assets/${prefix}-${i}.json`;
       try { await fs.access(path.join(dir, name)); } catch { target = name; break; }
     }
   }

@@ -1,13 +1,17 @@
 // My Book Editor renderer: library, application shell, section management, live
 // preview wiring, autosave and exports.
 import './storage-migrate.js'; // first: carries settings over from the Lutefisk days
-import { h, icon, dialog, toast, confirmDialog, debounce, assetUrl, popover, closePopovers, segmented, generatedCover, timeAgo, brandMark, installTooltips, rangeBubble, arrowKeysStepSelects, newCoverTone } from './ui.js';
-import { createEditor, createMiniEditor, setQuoteMode } from './editor.js';
+import { isJournal, coverStyle, kindLabel, journalBook, sectionAllowed, journalWords, journalMenu, scriptWords, scriptMenu, PAPERS, entryPaper, paperLabel, newEntryPaper, nextSubEntryNumber, entryPages } from '../shared/journal.js';
+import { h, icon, dialog, toast as uiToast, confirmDialog as uiConfirm, debounce, assetUrl, popover as uiPopover, closePopovers, segmented, generatedCover, timeAgo, brandMark, installTooltips, rangeBubble, arrowKeysStepSelects, newCoverTone } from './ui.js';
+import { createEditor, createMiniEditor, setQuoteMode, setScreenplayMode } from './editor.js';
+import { createScriptPreview } from './preview-script.js';
+import { isScreenplay, screenplayBook, parseFountain, parsePlainScript, looksLikeFountain, toFountain, toFdx, fromFdx, toPlainText, sceneHeading, scriptElements, characterNames, locations as scriptLocations, splitIntoScenes } from '../shared/screenplay.js';
 import { createDevicePreview } from './preview-device.js';
 import { createPrintPreview } from './preview-print.js';
+import { createJournalPreview, journalPaper } from './preview-journal.js';
 import { openBookSettings, openTemplates, generatedPanel, sheet, allTemplates, applyTemplate, genreSelect } from './panels.js';
 import { openTemplateEditor } from './template-editor.js';
-import { titleCheckButton, recaseAll, setDateText, dateButton } from './title-check.js';
+import { titleCheckButton, recaseAll, setDateText } from './title-check.js';
 import { formatDate } from '../shared/dates.js';
 import { bookTitleStyle } from '../shared/titlecase.js';
 import { openHelp, startTour, resumeTour } from './help.js';
@@ -20,6 +24,7 @@ import { openCharacters, suggestNames, avatar as characterAvatar } from './chara
 import { openPlot } from './plot.js';
 import { createSearch } from './search.js';
 import { replaceInMarkdown, typoMarkdown } from './editor.js';
+import { openDictionary, openRules } from './proof-settings.js';
 import { loadSettings, settings, setSkin, setTheme, autosaver, openSettings, backupProject, backupDialog, themeButton, onSettings, addDictionaryWord, updateSettings, setToolbarPos, paneOrder, setPaneOrder, PANE_ORDERS, paneOrderLabel, EDITOR_FONTS } from './settings.js';
 import { setDictionary, setRules, warmUp, setIgnored, ignoredList, unignore, proofCounts, proofList, setSentenceSpacing } from './spellcheck.js';
 import { openAudit, auditTally } from './audit.js';
@@ -31,7 +36,7 @@ import { renderSection, prepare, citer } from '../shared/bookhtml.js';
 import { TRIMS } from '../shared/print.js';
 import { joinScenes, splitAtBreaks, countBlocks, sceneSnippet, proseText } from '../shared/scenes.js';
 import { formatEntry, sortKey, entryFromUrl , localToday } from '../shared/citations.js';
-import { createMarkdown, stripReview } from '../shared/markdown.js';
+import { createMarkdown, stripReview, textLabels } from '../shared/markdown.js';
 import { reviewMarksIn } from '../shared/review.js';
 import { editSource } from './source-editor.js';
 import { openMathDialog } from './math-dialog.js';
@@ -43,6 +48,13 @@ import { fontStack } from '../shared/fonts.js';
 
 const B = window.myBookEditor;
 document.documentElement.classList.add(`os-${B.platform}`);
+
+// In a journal, the book's words for its parts read as a journal's: chapter → entry, scene →
+// sub-entry, book → journal. Menus, messages and confirmations go through these.
+const JW = (x) => (isJournal(app.book) ? journalWords(x) : isScreenplay(app.book) ? scriptWords(x) : x);
+const toast = (msg, ...rest) => uiToast(JW(msg), ...rest);
+const popover = (anchor, items, ...rest) => uiPopover(anchor, isJournal(app.book) ? journalMenu(items) : isScreenplay(app.book) ? scriptMenu(items) : items, ...rest);
+const confirmDialog = (title, message, ok) => uiConfirm(JW(title), JW(message), ok === undefined ? undefined : JW(ok));
 
 const app = {
   book: null,
@@ -103,11 +115,13 @@ let discardChanges = false;
 
 async function showLibrary() {
   closePopovers();
+  delete document.documentElement.dataset.kind;
   await confirmLeave();
   if (app.book) { if (!discardChanges) await save(); app.goals.stopwatchStop(); app.goals.measured(true); app.goals.archiveSession(); await app.goals.flush(); }
   discardChanges = false;
   if (app.book) await B.closeBook().catch(() => {});
   mode = 'library';
+  B.fitWindow?.('library').catch(() => {});
   document.title = 'My Book Editor';
   let data = { books: [], libraryDir: '', home: '' };
   try { data = await B.library(); } catch (err) { toast(clean(err), 'error'); }
@@ -115,26 +129,29 @@ async function showLibrary() {
 
   const grid = h('div', { class: 'lib-grid' });
   grid.append(h('button', { class: 'lib-new', onclick: () => newBookSheet(data) },
-    h('div', { class: 'lib-new-cover' }, icon('plus', 34)), h('div', { class: 'lib-meta' }, h('b', {}, 'New Book'), h('span', {}, 'Start writing'))));
+    h('div', { class: 'lib-new-cover' }, icon('plus', 34)), h('div', { class: 'lib-meta' }, h('b', {}, 'New Book'), h('span', {}, 'A book, journal or screenplay'))));
   for (const b of data.books) {
-    const cover = b.cover ? h('img', { src: b.cover, alt: '' }) : generatedCover(b.title, b.author, fontStack(templateById(b.template).head), b.subtitle, b.coverTone);
-    const more = h('button', { class: 'lib-more', title: 'More', 'aria-label': `More options for ${b.title}`, onclick: (e) => {
-      e.stopPropagation();
-      popover(more, [
+    const cover = b.cover ? h('img', { src: b.cover, alt: '' }) : generatedCover(b.title, b.author, fontStack(templateById(b.template).head), b.subtitle, b.coverTone, coverStyle(b));
+    const bookMenu = (anchor) => {
+      popover(anchor, [
         { label: 'Open', icon: 'book', onClick: () => openRecent(b.dir) },
         { label: B.platform === 'darwin' ? 'Show in Finder' : 'Show in Folder', icon: 'folder', onClick: () => B.revealPath(b.dir) },
         { label: 'Back Up…', icon: 'download', onClick: () => backupProject(b.dir, { choose: !settings.backupDir }) },
         '-',
         { label: 'Remove from Recents', icon: 'minus', onClick: async () => { await B.forgetBook(b.dir); showLibrary(); } },
         { label: 'Delete…', icon: 'trash', danger: true, onClick: () => deleteProject(b) },
-      ], { align: 'right' });
-    } }, icon('more', 18));
+      ], { align: anchor.classList?.contains('lib-more') ? 'right' : 'left' });
+    };
+    const more = h('button', { class: 'lib-more', title: 'More', 'aria-label': `More options for ${b.title}`, onclick: (e) => { e.stopPropagation(); bookMenu(more); } }, icon('more', 18));
     grid.append(h('div', { class: 'lib-book', tabindex: 0, role: 'button', 'aria-label': `Open ${b.title}`,
-      onclick: () => openRecent(b.dir), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRecent(b.dir); } } },
+      onclick: () => openRecent(b.dir),
+      // Right-click a book: the same choices as its ⋯ button.
+      oncontextmenu: (e) => { e.preventDefault(); const a = h('span', { class: 'ctx-anchor', style: { left: `${e.clientX}px`, top: `${e.clientY}px` } }); document.body.append(a); bookMenu(a); setTimeout(() => a.remove(), 0); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRecent(b.dir); } } },
     h('div', { class: 'lib-cover' }, cover, h('div', { class: 'lib-spine' })), more,
     h('div', { class: 'lib-meta' }, h('b', { title: b.title }, b.title), h('span', {}, b.author || 'No author'),
-      h('small', {}, `${b.genre ? `${b.genre} · ` : ''}${b.words.toLocaleString()} words · ${timeAgo(b.modified)}`),
-      libGoal(b))));
+      b.logline ? h('i', { class: 'lib-logline', title: b.logline }, b.logline) : null,
+      h('small', {}, `${isJournal(b) ? `${kindLabel(b)} · ` : b.genre ? `${b.genre} · ` : ''}${b.words.toLocaleString()} words · ${timeAgo(b.modified)}`),
+      isJournal(b) ? null : libGoal(b))));
   }
 
   // Under each book: how far it is toward its goal, and the days left before the deadline.
@@ -161,12 +178,12 @@ async function showLibrary() {
     h('div', { class: 'lib-brand' }, brandMark(52, 'lib-brand-mark'),
       h('div', {}, h('div', { class: 'brand-word-row' }, h('div', { class: 'brand-word' }, 'My Book Editor'),
         h('button', { class: 'lib-gear lib-brand-gear', title: 'Settings — appearance, spelling, saving and more', 'aria-label': 'Settings', onclick: () => openSettings(sheet) }, icon('gear', 20))),
-      h('div', { class: 'brand-tag' }, 'Write, design and publish books, privately.'))),
+      h('div', { class: 'brand-tag' }, 'Write books, journals and diaries, and screenplays, privately.'))),
     h('header', { class: 'lib-head' },
-      h('div', {}, h('h1', {}, 'Library'), h('p', {}, data.books.length ? `${data.books.length} ${data.books.length === 1 ? 'book' : 'books'}` : 'Your books will appear here.')),
-      h('div', { class: 'lib-actions' },
-        h('button', { class: 'btn', title: 'Open a book folder', onclick: openBook }, icon('folder', 16), 'Open…'),
-        h('button', { class: 'btn primary', onclick: () => newBookSheet(data) }, icon('plus', 16), 'New Book'),
+      h('div', { class: 'lib-title' },
+        h('div', {}, h('h1', {}, 'Library'), h('p', {}, data.books.length ? libraryCount(data.books) : 'Your books will appear here.')),
+        h('button', { class: 'btn', title: 'Open a book or journal folder', onclick: openBook }, icon('folder', 16), 'Open…'),
+        // Everything sits together on the left, beside Open.
         h('div', { class: 'lib-tools' },
           themeButton(),
           h('button', { class: 'lib-gear', title: 'Help — how to make your first book, and a guided tour (F1)', 'aria-label': 'Help', onclick: () => openHelp(app) }, icon('help', 20))))),
@@ -176,11 +193,25 @@ async function showLibrary() {
           h('button', { class: 'btn primary', onclick: () => newBookSheet(data) }, icon('plus', 15), 'New Book'),
           h('button', { class: 'btn', onclick: () => startTour(app) }, icon('play', 14), 'Show Me How'),
           h('button', { class: 'btn plain', onclick: () => openHelp(app) }, icon('help', 15), 'Help'))) : null),
-    h('footer', { class: 'lib-foot' }, icon('eye', 14), h('span', {}, `New books are saved to ${pretty(data.libraryDir)}. Everything stays on this computer — no accounts, no cloud, no tracking.`)),
     h('div', { class: 'drop-hint' }, h('div', {}, icon('folder', 40), h('b', {}, 'Drop to open book'))));
   root.replaceChildren(view);
   app.book = null;
   libGoalsShown = settings.goalsOn !== false;
+  // The window ends just after the last book (as wide as the heading needs, at least).
+  requestAnimationFrame(() => {
+    const cards = [...grid.children];
+    if (!cards.length) return;
+    const cs = getComputedStyle(grid);
+    const col = cards[0].getBoundingClientRect().width, gap = parseFloat(cs.columnGap) || 18;
+    const scroll = view.querySelector('.lib-scroll');
+    const pad = scroll ? parseFloat(getComputedStyle(scroll).paddingLeft) + parseFloat(getComputedStyle(scroll).paddingRight) : 56;
+    // The heading and brand rows: as wide as what's in them, not the window.
+    const left = view.getBoundingClientRect().left;
+    const head = Math.max(...[...view.querySelectorAll('.lib-brand > *, .lib-title > *')].map((el) => el.getBoundingClientRect().right - left + 28));
+    const perRow = Math.min(cards.length, 8);
+    const width = Math.ceil(Math.max(head, pad + perRow * col + (perRow - 1) * gap + 14));
+    B.fitWindow?.('library', { width: Math.round(width * (window.devicePixelRatio ? 1 : 1)) }).catch(() => {});
+  });
 }
 // Turning goals off (or on) in Settings while the Library is open redraws it, so each book's goal line goes (or comes back).
 let libGoalsShown = null;
@@ -227,10 +258,54 @@ app.deleteOpenBook = async () => {
   return true;
 };
 
+/** "3 books · 2 journals": how much is in the Library, by kind. */
+function libraryCount(list) {
+  const n = { book: 0, journal: 0, screenplay: 0 };
+  for (const b of list) n[isJournal(b) ? 'journal' : isScreenplay(b) ? 'screenplay' : 'book']++;
+  const word = { book: ['book', 'books'], journal: ['journal', 'journals'], screenplay: ['screenplay', 'screenplays'] };
+  return Object.entries(n).filter(([, c]) => c).map(([k, c]) => `${c} ${word[k][c === 1 ? 0 : 1]}`).join(' · ');
+}
+
+/**
+ * A screenplay made from a script file ({ name, ext, text }): Final Draft, Fountain, or plain text
+ * (sorted into elements by parsePlainScript, unless it's Fountain already). One scene per scene heading; the title page fills in the script's details.
+ */
+function screenplayFromFile(file, { tone } = {}) {
+  // Plain text that isn't Fountain (typed, or copied out of a PDF) is sorted into elements as well as it can be.
+  const plainText = !['fdx', 'fountain', 'spmd'].includes(file.ext) && !looksLikeFountain(file.text);
+  const parsed = file.ext === 'fdx' ? fromFdx(file.text, (t) => new DOMParser().parseFromString(t, 'application/xml')) : plainText ? parsePlainScript(file.text) : parseFountain(file.text);
+  const tp = parsed.title || {};
+  const plain = (v) => String(v || '').replace(/[*_]/g, '').trim();
+  const book = screenplayBook({ title: plain(tp.title) || file.name.replace(/\.[^.]+$/, ''), author: plain(tp.author || tp.authors) });
+  book.screenplay = { ...book.screenplay, credit: plain(tp.credit) || 'Written by', contact: String(tp.contact || '').trim(), draftDate: plain(tp['draft date'] || tp.date), basedOn: plain(tp.source) };
+  if (tone) book.coverTone = tone;
+  book.uuid = crypto.randomUUID();
+  const contents = {};
+  const scenes = splitIntoScenes(parsed.elements);
+  if (!scenes.length) throw new Error('No script found in the file');
+  const at = book.sections.findIndex((x) => x.type === 'chapter');
+  const made = scenes.map((sc) => {
+    const id = newId('cha');
+    contents[id] = toFountain(sc.elements);
+    return { id, type: 'chapter', enabled: true, title: sc.heading || 'Opening', stats: { created: new Date().toISOString(), days: {} } };
+  });
+  book.sections.splice(at, 1, ...made);
+  for (const x of book.sections) if (!(x.id in contents)) contents[x.id] = '';
+  return { book, contents };
+}
+
+/** Today's date, as Settings › Date says, with day and month names in the book's language. */
+function todaysDate() { return formatDate(new Date(), settings.dateFormat, app.book?.language || 'en'); }
+
 async function newBookSheet(lib) {
+  // What you're making: a book, or a journal (a scaled-down book of entries and sub-entries).
+  let kind = 'book';
+  const journal = () => kind === 'journal';
+  const script = () => kind === 'screenplay';
+  const noun = () => (journal() ? 'Journal' : script() ? 'Screenplay' : 'Book');
   let parent = lib.newBookDir || lib.libraryDir;
   // Location: the book's own folder, in full — where it goes plus the folder named after the title (as the main process names it).
-  const folderName = () => String(title.value.trim() || 'Untitled Book').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').trim().slice(0, 80).trim().replace(/\s+/g, '-') || 'Untitled-Book';
+  const folderName = () => String(title.value.trim() || `Untitled ${noun()}`).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').trim().slice(0, 80).trim().replace(/\s+/g, '-') || `Untitled-${noun()}`;
   const fullPath = (p) => `${p.replace(/[\\/]+$/, '')}${p.includes('\\') ? '\\' : '/'}${folderName()}`;
   const title = h('input', { type: 'text', placeholder: 'Untitled Book', 'aria-label': 'Title' });
   const subtitle = h('input', { type: 'text', placeholder: 'Optional', 'aria-label': 'Subtitle' });
@@ -240,8 +315,8 @@ async function newBookSheet(lib) {
   // Its own cover color, unlike the books already in the library.
   const tone = newCoverTone(lib.books || []);
   // The description: optional — what the book is about (stores show it; it's on the generated back cover).
-  const desc = h('textarea', { rows: 3, class: 'll-main', placeholder: 'What’s the book about? (Optional — you can add it later in Book settings.)', 'aria-label': 'Description' });
-  const descBox = h('label', { class: 'fld book-only' }, h('span', {}, 'Description'), desc);
+  const desc = h('textarea', { rows: 2, class: 'll-main', placeholder: 'A one-liner or so about the book (optional)', 'aria-label': 'Logline' });
+  const descBox = h('label', { class: 'fld book-only' }, h('span', {}, 'Logline'), desc);
   // Design: a list where ↑ ↓ and pointing show each design on the book; only a click or Return chooses it.
   let design = 'classic', shown = '';
   const GROUPS_ = ['General', 'Fiction', 'Literary', 'Nonfiction'].map((c) => ({ c, items: TEMPLATES.filter((t) => t.category === c).sort((a, b) => a.name.localeCompare(b.name)) })).filter((g) => g.items.length);
@@ -314,10 +389,11 @@ async function newBookSheet(lib) {
   // The cover shows the design being looked at (its type); the design name under it.
   const pageName = h('div', { class: 'nb-page-name' });
   const draw = () => {
-    const t = templateById(shown || design);
-    preview.replaceChildren(generatedCover(title.value || 'Untitled Book', author.value, fontStack(t.head), subtitle.value.trim(), tone), h('div', { class: 'lib-spine' }));
+    const t = templateById(journal() ? 'journal' : shown || design);
+    preview.replaceChildren(generatedCover(title.value || `Untitled ${noun()}`, author.value, fontStack(t.head), script() ? '' : subtitle.value.trim(), tone, journal() ? 'journal' : script() ? 'screenplay' : ''), h('div', { class: 'lib-spine' }));
   };
   function showDesign(id) {
+    if (journal() || script()) { pageName.textContent = noun(); draw(); return; }
     if (id === shown) return;
     shown = id;
     const t = templateById(id);
@@ -331,23 +407,89 @@ async function newBookSheet(lib) {
   drawLoc();
   showDesign(design);
   const create = h('button', { type: 'submit', class: 'btn primary' }, 'Create Book');
+  const heading = h('h2', {}, 'New Book');
+  // Book or Journal: two large cards, so the choice is plain to see.
+  const kindCard = (v, ic, name, line) => h('button', { type: 'button', class: `nb-kind-card${v === kind ? ' on' : ''}`, role: 'radio', 'data-v': v, 'aria-checked': String(v === kind), onclick: () => setKind(v) },
+    h('span', { class: 'nb-kind-ic' }, icon(ic, 22)), h('span', { class: 'nb-kind-txt' }, h('b', {}, name), h('small', {}, line)));
+  const kindPick = h('div', { class: 'nb-kind-cards', role: 'radiogroup', 'aria-label': 'What are you making?' },
+    kindCard('book', 'book', 'Book', 'Write, design and publish a book.'),
+    kindCard('journal', 'pen', 'Journal', 'Write a new journal or diary.'),
+    kindCard('screenplay', 'film', 'Screenplay', 'Write a film or TV script in industry format.'));
+  // A screenplay can start from a Final Draft or Fountain file.
+  const importBtn = h('button', { type: 'button', class: 'btn small script-only', title: 'Make this screenplay from a Final Draft (.fdx), Fountain (.fountain) or plain-text (.txt) script — plain text is sorted into scene headings, action, names, dialogue and transitions as well as it can be', onclick: () => importScript() }, icon('download', 13), 'Import a Script…');
+  async function importScript() {
+    let file;
+    try { file = await B.importScreenplay(); } catch (err) { toast(clean(err), 'error', 6000); return; }
+    if (!file) return;
+    try {
+      const { book, contents } = screenplayFromFile(file, { tone });
+      if (author.value.trim() && !book.author) { book.author = author.value.trim(); book.authors = [book.author]; }
+      const data = await B.newBook({ book, contents, parent });
+      close();
+      if (data) { loadBookData(data); toast(`Imported ${file.name}: ${book.sections.filter((x) => x.type === 'chapter').length} scenes${/\.(txt|text)$/i.test(file.name) ? ' — check the elements, then Export in any format' : ''}`, 'ok', 5000); }
+    } catch (err) { toast(`Couldn’t import ${file.name}: ${clean(err)}`, 'error', 7000); }
+  }
+  const setKind = (v) => {
+    kind = v;
+    for (const c of kindPick.children) { const on = c.dataset.v === v; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); }
+    form.classList.toggle('nb-journal', journal() || script());
+    form.classList.toggle('nb-script', script());
+    authorLbl.textContent = script() ? 'Written by' : 'Author';
+    heading.textContent = `New ${noun()}`;
+    overlay.querySelector('.dlg')?.setAttribute('aria-label', `New ${noun()}`);
+    create.textContent = `Create ${noun()}`;
+    title.placeholder = `Untitled ${noun()}`;
+    shown = ''; showDesign(design); drawLoc();
+  };
   const form = h('form', { class: 'nb-form' },
+    kindPick,
     h('label', { class: 'fld' }, h('span', {}, 'Title'), h('div', { class: 'title-row' }, title, titleCheckButton(title, tcOpts))),
-    h('label', { class: 'fld book-only' }, h('span', {}, 'Subtitle'), h('div', { class: 'title-row' }, subtitle, titleCheckButton(subtitle, tcOpts))),
+    h('label', { class: 'fld not-script' }, h('span', {}, 'Subtitle'), h('div', { class: 'title-row' }, subtitle, titleCheckButton(subtitle, tcOpts))),
     h('label', { class: 'fld author-fld' }, authorLbl, author),
     h('label', { class: 'fld book-only' }, h('span', {}, 'Genre'), genreSel),
     descBox,
     h('div', { class: 'fld book-only' }, h('span', {}, 'Design'), tplWrap),
     h('div', { class: 'fld' }, h('span', {}, 'Location'), h('div', { class: 'loc-row' }, icon('folder', 16), locLbl,
       h('button', { type: 'button', class: 'btn small', onclick: async () => { const p = await B.chooseLocation(); if (p) { parent = p; drawLoc(); } } }, 'Change…'))),
-    h('div', { class: 'dlg-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Cancel'), create));
+    h('div', { class: 'dlg-actions' }, importBtn, h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Cancel'), create));
   const overlay = h('div', { class: 'overlay', onkeydown: (e) => { if (e.key === 'Escape') close(); } },
     h('div', { class: 'dlg nb', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'New Book' },
-      h('div', { class: 'nb-side' }, preview, pageName), h('div', { class: 'nb-main' }, h('h2', {}, 'New Book'), form)));
+      h('div', { class: 'nb-side' }, preview, pageName), h('div', { class: 'nb-main' }, heading, form)));
   const close = () => overlay.remove();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     create.disabled = true;
+    if (script()) {
+      // A screenplay: a title page and its first scene.
+      const book = screenplayBook({ title: title.value.trim() || 'Untitled Screenplay', author: author.value.trim() });
+      book.coverTone = tone;
+      book.uuid = crypto.randomUUID();
+      try { localStorage.setItem('mybookeditor.author', author.value.trim()); } catch { /* ignore */ }
+      const contents = {};
+      for (const s of book.sections) contents[s.id] = s.type === 'chapter' ? 'FADE IN:\n\nINT. LOCATION - DAY\n' : '';
+      try {
+        const data = await B.newBook({ book, contents, parent });
+        close();
+        if (data) loadBookData(data);
+      } catch (err) { create.disabled = false; toast(clean(err), 'error', 6000); }
+      return;
+    }
+    if (journal()) {
+      // A journal: a title page and its first entry.
+      const book = journalBook({ title: title.value.trim(), subtitle: subtitle.value.trim(), author: author.value.trim() });
+      book.coverTone = tone;
+      if (titleStyle !== 'apa') book.titleStyle = titleStyle;
+      book.uuid = crypto.randomUUID();
+      try { localStorage.setItem('mybookeditor.author', author.value.trim()); } catch { /* ignore */ }
+      const contents = {};
+      for (const s of book.sections) contents[s.id] = '';
+      try {
+        const data = await B.newBook({ book, contents, parent });
+        close();
+        if (data) loadBookData(data);
+      } catch (err) { create.disabled = false; toast(clean(err), 'error', 6000); }
+      return;
+    }
     const book = ensureSections(defaultBook({ title: title.value.trim() || 'Untitled Book', subtitle: subtitle.value.trim(), author: author.value.trim() }));
     book.template = design;
     if (genre) book.genre = genre;
@@ -412,7 +554,28 @@ function buildShell() {
   els.docTitle = h('div', { class: 'doc-title' });
   els.save = h('div', { class: 'doc-sub', 'aria-live': 'polite' });
   const tbBtn = (ic, label, onClick, extra = {}) => h('button', { class: 'tb-item', title: label, onclick: onClick, ...extra }, icon(ic, 18), h('span', {}, label));
-  const exportBtn = h('button', { class: 'btn primary export-btn', onclick: () => popover(exportBtn, [
+  // A journal prints, or exports to PDF or Word (no e-book or printed-book formats).
+  const journalExports = () => [
+    { label: 'Preview & Print…', hint: B.platform === 'darwin' ? '⌘P' : 'Ctrl+P', icon: 'eye', onClick: () => doExport('preview') },
+    '-',
+    { header: 'Export as' },
+    { label: 'PDF', hint: journalPaper(app.book).name, icon: 'doc', onClick: () => doExport('pdf') },
+    { label: 'Word', hint: '.docx', icon: 'doc', onClick: () => doExport('docx') },
+  ];
+  // A screenplay: print and PDF in industry format, and the film industry's own files.
+  const scriptExports = () => [
+    { label: 'Preview & Print…', hint: B.platform === 'darwin' ? '⌘P' : 'Ctrl+P', icon: 'eye', onClick: () => doExport('preview') },
+    '-',
+    { header: 'Export as' },
+    { label: 'PDF', hint: 'industry format', icon: 'print', onClick: () => doExport('pdf') },
+    { label: 'Final Draft', hint: '.fdx', icon: 'film', onClick: () => doExport('fdx') },
+    { label: 'Fountain', hint: '.fountain', icon: 'textSize', onClick: () => doExport('fountain') },
+    { label: 'Word', hint: '.docx', icon: 'doc', onClick: () => doExport('docx') },
+    { label: 'Text', hint: '.txt — laid out', icon: 'textSize', onClick: () => doExport('txt') },
+  ];
+  const exportBtn = h('button', { class: 'btn primary export-btn', onclick: () => popover(exportBtn, isJournal(app.book) ? journalExports() : isScreenplay(app.book) ? scriptExports() : [
+    { label: 'Preview PDF…', hint: 'as printed', icon: 'eye', onClick: () => doExport('preview') },
+    '-',
     { header: 'Export as' },
     { label: 'EPUB', hint: 'E-readers & stores', icon: 'book', onClick: () => doExport('epub') },
     { label: 'Markdown', hint: '.md + images', icon: 'textSize', onClick: () => doExport('md') },
@@ -451,6 +614,9 @@ function buildShell() {
   els.reviewBtn = h('button', { class: 'ed-tool comments-btn review-btn', onclick: () => app.review?.toggle() });
   els.spellBtn = h('button', { class: 'ed-tool comments-btn proof-btn spell-btn', 'aria-label': 'Check spelling as you type', onclick: () => toggleLiveCheck('spell') });
   els.grammarBtn = h('button', { class: 'ed-tool comments-btn proof-btn grammar-btn', 'aria-label': 'Check grammar as you type', onclick: () => toggleLiveCheck('grammar') });
+  // Right-click either one: the dictionary, the grammar rules and spaces after a sentence.
+  els.spellBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); proofButtonMenu(els.spellBtn, 'spell'); });
+  els.grammarBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); proofButtonMenu(els.grammarBtn, 'grammar'); });
   // Story tools, top left of the editor: icons only; the hover tip names each one and says what it does.
   const toolBtn = (cls, ic, text, title, onclick) => h('button', { class: `ed-tool ${cls}`, title, 'aria-label': text, onclick }, icon(ic, 16));
   // Characters first (top left), with how many there are.
@@ -458,7 +624,7 @@ function buildShell() {
   els.castBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); castMenu(els.castBtn); });
   els.storyTools = h('div', { class: 'ed-tools', role: 'group', 'aria-label': 'Story tools' },
     els.castBtn, els.commentsBtn, els.reviewBtn, els.spellBtn, els.grammarBtn,
-    els.toolsBtn = toolBtn('tool-tools', 'wand', 'Tools', 'Tools', () => toolsMenu(els.toolsBtn)),
+    els.toolsBtn = toolBtn('tool-tools', 'tools', 'Tools', 'Tools', () => toolsMenu(els.toolsBtn)),
     // Thoughts, right of Tools: all your thoughts, to add, edit or delete.
     els.thoughtsBtn = toolBtn('tool-thoughts', 'thought', 'Thoughts', 'Thoughts', () => showThoughts()));
   els.headRow = h('span', { hidden: true }); // chapter heading style now lives in Book › Chapters and the templates
@@ -517,23 +683,31 @@ function buildShell() {
     paneRail('editor', 'Editor', 'pen'),
     els.edTop,
     h('div', { class: 'sec-head' }, h('div', { class: 'sec-kind-row' }, els.backToResearch, els.secKind),
-      h('div', { class: 'title-row' }, els.secTitle, els.secTitleCheck = titleCheckButton(els.secTitle, titleCheckOpts(true)), dateButton(els.secTitle)),
+      h('div', { class: 'title-row' }, els.secTitle, els.secTitleCheck = titleCheckButton(els.secTitle, titleCheckOpts(true))),
+      els.dupNote = h('div', { class: 'dup-note', role: 'status', hidden: true }),
       h('div', { class: 'title-row sub' }, els.secSub, els.secSubCheck = titleCheckButton(els.secSub, titleCheckOpts(false)))), els.secExtra, els.editorMount, els.genMount,
     h('footer', { class: 'book-bar-wrap' }, els.bookBar));
   els.zoomCtl = zoomCtl;
 
+  // A book's previews: e-book and print. (A journal has only its notebook view, and no switch.)
   els.viewSeg = segmented([{ value: 'device', label: 'E-book', icon: 'device', title: 'E-book — the book as it reads on a phone, tablet or e-reader' }, { value: 'print', label: 'Print', icon: 'print', title: 'Print — the printed book as an open spread, exactly as the PDF will be' }], 'device', (v) => setView(v), { label: 'Preview' });
   els.pvRow1 = h('div', { class: 'pv-row1-slot' });
   els.pvZoom = h('div', { class: 'pv-row1-slot pv-zoom-slot' });
   els.researchHost = h('div', { class: 'pv-host research-host', hidden: true });
   els.deviceHost = h('div', { class: 'pv-host' });
   els.printHost = h('div', { class: 'pv-host', hidden: true });
+  // A journal's preview: a spiral notebook (no devices, no printed-book spreads).
+  els.journalHost = h('div', { class: 'pv-host journal-host', hidden: true });
+  // A screenplay's preview: its pages in industry format.
+  els.scriptHost = h('div', { class: 'pv-host script-host', hidden: true });
   els.focusBtn = h('button', { class: 'chip-toggle focus-btn', title: 'Focus — show only the preview, full screen (⌥⌘P). Esc to exit.', 'aria-label': 'Focus on the preview', onclick: () => toggleFocus() }, icon('expand', 15));
   const previewPane = h('section', { class: 'preview-pane' },
     paneRail('preview', 'Preview', 'device'),
     h('div', { class: 'pv-switch' }, els.viewSeg, els.pvZoom, h('span', { class: 'spacer' }), els.pvRow1, els.focusBtn,
       h('button', { class: 'sb-tool', title: 'Hide the preview', 'aria-label': 'Hide the preview', onclick: () => setPane('preview', false) }, icon('panelHide', 16))),
-    els.deviceHost, els.printHost, els.researchHost);
+    // The Journal view's options (size, look, typeface) get a row of their own, for books and journals alike.
+    els.pvRow2 = h('div', { class: 'pv-row2', hidden: true }),
+    els.deviceHost, els.printHost, els.journalHost, els.scriptHost, els.researchHost);
   const splitter = h('div', { class: 'splitter', role: 'separator', 'aria-orientation': 'vertical', title: 'Drag to resize' });
   els.editorPane = editorPane;
   els.previewPane = previewPane;
@@ -566,10 +740,14 @@ function buildShell() {
   });
 
   els.secTitle.addEventListener('input', () => {
-    const node = currentScene() || currentResearch() || currentSection();
+    const node = titleNode();
     if (!node) return;
     node.title = els.secTitle.value;
-    app.markDirty(); refreshSidebar(); if (!currentResearch() && !currentScene()) schedulePreview();
+    const sub = currentScene() && node === currentScene();
+    // A journal's sub-entry titles are headings in its entry, so the entry's text changes too.
+    if (isJournal(app.book) && sub) { rejoin(findScene(app.currentId).chapter); schedulePreview(); }
+    app.markDirty(); refreshSidebar(); if (!currentResearch() && !sub) schedulePreview();
+    checkDuplicateEntry();
   });
   els.secTitle.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); app.editor.focus(); } });
 
@@ -586,6 +764,14 @@ function buildShell() {
   };
   let spellSig = '';
   onSettings(spellChanged);
+  // Settings › Spelling & Grammar › Spaces after a sentence: what the checker expects, in the open book too.
+  let lastSpacing = settings.sentenceSpacing === 'two' ? 'two' : 'one';
+  onSettings(() => {
+    const want = settings.sentenceSpacing === 'two' ? 'two' : 'one';
+    if (want === lastSpacing) return;
+    lastSpacing = want;
+    if (app.book) applyBookTypography();
+  });
   onSettings(drawProofBtns);
   onSettings(() => els.meters?.draw());
 
@@ -599,12 +785,16 @@ function buildShell() {
   spellChanged();
   if (settings.spellLive !== false || settings.grammarLive !== false) setTimeout(() => warmUp(settings.spellDialect || 'american'), 1500);
   // Today's date, as Settings › Date says, with day and month names in the book's language.
-  const todaysDate = () => formatDate(new Date(), settings.dateFormat, app.book?.language || 'en');
   setDateText(todaysDate);
   app.editor = createEditor(els.editorMount, {
+    journal: () => isJournal(app.book),
+    // A screenplay's scene (not a card or note): elements, Fountain, completion.
+    screenplay: () => isScreenplay(app.book) && !currentResearch(),
+    screenplayNames: () => scriptNames(),
     dateText: () => todaysDate(),
     spell: {
       enabled: () => spellKinds().size > 0, dialect: () => settings.spellDialect || 'american', kinds: spellKinds,
+      names: () => (isScreenplay(app.book) ? scriptNames().caps : null),
       auto: () => liveKinds().size > 0,
       onLoad: () => { spellDemand.clear(); },
       onResult: () => {
@@ -629,6 +819,20 @@ function buildShell() {
     spellNow: () => { checkSpellingNow('both'); },
     spellNone: () => toast('No spelling or grammar problems here — press F7 to check', 'info', 1600),
     addWord: (w) => addDictionaryWord(w).then(() => toast(`Added “${w}” to your dictionary`, 'ok', 1600)),
+    proofItems: () => proofItems(),
+    // A journal: this page's paper, colors and binding, from the editor's right-click menu.
+    templateMenu: (at) => { if (isJournal(app.book)) app.journal.templateMenu(null, at); },
+    // Labels written in the text ({#name}): the book's labels, with their colors, and the binder's filter.
+    textLabels: () => bookLabels(),
+    labelColor: (name) => bookLabels().find((l) => l.name.toLowerCase() === String(name).toLowerCase())?.color || null,
+    newTextLabel: () => newLabel(null),
+    filterLabel: (name) => {
+      const lb = bookLabels().find((l) => l.name.toLowerCase() === String(name).toLowerCase());
+      if (!lb) return;
+      binderFilter.labels.clear(); binderFilter.labels.add(lb.id);
+      setPane('binder', true);
+      refreshSidebar();
+    },
     onChange(tr) {
       if (tr.docChanged) pendingSerialize = true;
       // The live preview comes first: nothing else here may stop it from following your typing.
@@ -640,6 +844,7 @@ function buildShell() {
         if (tr.docChanged || tr.selectionSet) railSoon();
         if (tr.docChanged) { app.goals.activity(); trackActivity(app.currentId); auditSoon(); drawCountsSoon(); }
         if (writingFocus) requestAnimationFrame(() => app.editor.centerCaret());
+        if (isScreenplay(app.book) && !currentResearch() && (tr.docChanged || (tr.selectionSet && splitDue))) { if (tr.docChanged) splitDue = true; flushSerializeSoon(); }
         if (currentResearch()) { if (tr.docChanged) flushSerializeSoon(); updateStatusSoon(); }
       }, 'typing');
     },
@@ -655,7 +860,7 @@ function buildShell() {
     openCharacter: (id) => openCast(id, { keepPlace: true }),
     characterAvatar: (c, size) => characterAvatar(c, size),
     setCharacterHighlights: (on) => setCharHighlights(on),
-    structureItems: () => structureItems(),
+    structureItems: () => (isJournal(app.book) ? journalMenu(structureItems()) : structureItems()),
     toolbarPos: () => (settings.toolbarPos === 'bottom' ? 'bottom' : 'top'),
     setToolbarPos: (pos) => setToolbarPos(pos),
     editorFonts: () => [{ id: '', label: 'Default (Literata)' }, ...EDITOR_FONTS.map((f) => ({ id: f.id, label: f.family }))],
@@ -755,17 +960,25 @@ function buildShell() {
 
   app.device = createDevicePreview(els.deviceHost, app);
   app.print = createPrintPreview(els.printHost, app);
+  app.journal = createJournalPreview(els.journalHost, app);
+  app.scriptPdf = (html) => B.scriptPdf({ html, widthIn: 8.5, heightIn: 11 });
+  app.script = createScriptPreview(els.scriptHost, app);
+  // A screenplay's scenes are Fountain; its cards and notes are Markdown, like a book's.
+  {
+    const load = app.editor.load.bind(app.editor);
+    app.editor.load = (id, text) => { setScreenplayMode(isScreenplay(app.book) && app.book.sections.some((x) => x.id === id && x.type === 'chapter')); return load(id, text); };
+  }
   app.openTemplates = () => openTemplates(app);
   app.templateList = () => allTemplates(app);
   app.useTemplate = (id) => { const t = allTemplates(app).all.find((x) => x.id === id); if (t) applyTemplate(app, t, { quiet: true }); };
   app.editTemplate = () => openTemplateEditor(app, templateById(app.book.template), { current: true });
-  app.openInsights = () => openInsights(app, app.goals, sheet, { proof: proofSection, trimLabel: () => TRIMS[app.book.print?.trim || '6x9']?.label.split(' (')[0] || '' });
+  app.openInsights = () => !isJournal(app.book) && openInsights(app, app.goals, sheet, { proof: proofSection, trimLabel: () => TRIMS[app.book.print?.trim || '6x9']?.label.split(' (')[0] || '' });
   applyPanes();
 }
 
 function selectSectionHeader(s) {
   const n = numberSections(app.book.sections, templateById(app.book.template), app.book).find((x) => x.id === s.id);
-  els.secKind.textContent = s.type === 'chapter' ? (n?.label || 'Chapter (no number)') : s.type === 'about-author' ? aboutAuthorsLabel(app.book) : SECTION_TYPES[s.type].label;
+  els.secKind.textContent = s.type === 'chapter' ? (isJournal(app.book) ? `${kindLabel(app.book)} entry` : isScreenplay(app.book) ? `Scene ${app.book.sections.filter((x) => x.type === 'chapter' && x.enabled !== false).indexOf(s) + 1}` : n?.label || 'Chapter (no number)') : s.type === 'about-author' ? aboutAuthorsLabel(app.book) : SECTION_TYPES[s.type].label;
 }
 
 function syncHeadSel() { /* the chapter heading style moved to Book › Chapters */ }
@@ -881,7 +1094,7 @@ function applyPanes() {
   // Focus and no-preview layouts, in the same order.
   els.workspace.style.setProperty('--cols-pf', cols({ binder: '0', editor: '0', split: '0', preview: '1fr' }));
   els.workspace.style.setProperty('--cols-wf', cols({ binder: '0', editor: '1fr', split: '0', preview: '0' }));
-  els.workspace.style.setProperty('--cols-nopv', cols({ binder: 'var(--sidebar-w)', editor: 'minmax(420px, 1fr)', split: '0', preview: '0' }));
+  els.workspace.style.setProperty('--cols-nopv', cols({ binder: widths.binder, editor: 'minmax(420px, 1fr)', split: '0', preview: '0' }));
   els.sidebar.classList.toggle('collapsed', !panes.binder);
   els.editorPane.classList.toggle('collapsed', !panes.editor);
   els.previewPane.classList.toggle('collapsed', !panes.preview);
@@ -951,7 +1164,7 @@ function chapterJumpMenu(anchor) {
   if (!app.book) return;
   flushSerialize();
   const numbered = numberSections(app.book.sections, templateById(app.book.template), app.book);
-  const groups = { front: 'Front Matter', body: 'Body', back: 'Back Matter' };
+  const groups = { front: isScreenplay(app.book) ? 'Title' : 'Front Matter', body: isJournal(app.book) ? 'Entries' : isScreenplay(app.book) ? 'Scenes' : 'Body', back: 'Back Matter' };
   const curChapter = findScene(app.currentId)?.chapter.id || app.currentId;
   const items = [];
   let g = null;
@@ -1042,8 +1255,36 @@ function addAsCharacter(text) {
   refreshSidebar();
   openCast(c.id, { keepPlace: true });
 }
+/** Who speaks and where scenes happen, from the whole script (cached briefly while you type). */
+let namesCache = null;
+function scriptNames() {
+  if (namesCache && Date.now() - namesCache.at < 2000) return namesCache.v;
+  const els2 = scriptElements(app.book, app.contents);
+  const cast = (app.book.characters || []).map((c) => String(c.name || '').toUpperCase()).filter(Boolean);
+  // Every word written in capitals anywhere in the script: names, for the spelling checker.
+  const caps = new Set();
+  for (const s of app.book.sections || []) for (const m of String(app.contents[s.id] || '').matchAll(/\b\p{Lu}[\p{Lu}'’.-]*\p{Lu}\b/gu)) for (const w of m[0].split(/['’.-]/)) if (w.length > 1) caps.add(w.toLowerCase());
+  const v = { characters: [...new Set([...characterNames(els2), ...cast])], locations: scriptLocations(els2), caps };
+  namesCache = { at: Date.now(), v };
+  return v;
+}
+/** A screenplay's speaking characters join its cast (each once). */
+function castFromScript() {
+  const list = (app.book.characters ||= []);
+  const have = new Set(list.flatMap((c) => [c.name, ...(Array.isArray(c.aliases) ? c.aliases : [])]).map((n) => String(n || '').toUpperCase()));
+  let added = 0;
+  for (const n of characterNames(scriptElements(app.book, app.contents))) {
+    if (have.has(n) || n.length < 2) continue;
+    const name = n.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+    list.push(newCharacter(newId('ch'), name, list.length));
+    have.add(n); added++;
+  }
+  if (added) app.markDirty();
+  return added;
+}
 function openCast(select, { keepPlace = false } = {}) {
   if (!app.book) return;
+  if (isScreenplay(app.book)) castFromScript();
   // Closing Characters comes back to the text just as it was (the cursor and scroll never moved);
   // names you added or renamed are highlighted at once.
   openCharacters(storyCtx({ units: storyUnits, suggest: () => suggestNames(storyUnits().map((u) => u.text).join('\n')), importFromBook: importCast,
@@ -1219,6 +1460,28 @@ function toggleLiveCheck(kind) {
   app.editor?.recheckSpelling?.();
   drawProofBtns();
 }
+/** Edit Dictionary… and Edit Grammar Rules… (the checker buttons' right-click menu, and the editor's). */
+function editDictionary() { openDictionary(sheet, { get: () => settings.dictionary || [], save: (list) => updateSettings({ dictionary: list }).then(() => app.editor?.recheckSpelling?.()) }); }
+function editRules() { openRules(sheet, { get: () => settings.lintRules || {}, save: (r) => updateSettings({ lintRules: r }), dialect: settings.spellDialect || 'american' }); }
+function proofItems() {
+  const sp = settings.sentenceSpacing === 'two' ? 'two' : 'one';
+  return [
+    { label: 'Edit Dictionary…', icon: 'pen', hint: `${(settings.dictionary || []).length} words`, onClick: editDictionary },
+    { label: 'Edit Grammar Rules…', icon: 'check', onClick: editRules },
+    { label: 'Spaces After a Sentence', icon: 'textSize', subWidth: 190, submenu: [
+      { label: 'One Space', icon: sp === 'one' ? 'check' : null, onClick: () => updateSettings({ sentenceSpacing: 'one' }) },
+      { label: 'Two Spaces', icon: sp === 'two' ? 'check' : null, onClick: () => updateSettings({ sentenceSpacing: 'two' }) }] },
+  ];
+}
+function proofButtonMenu(btn, kind) {
+  const on = settings[kind === 'spell' ? 'spellLive' : 'grammarLive'] !== false;
+  uiPopover(btn, [
+    { label: `${kind === 'spell' ? 'Check Spelling' : 'Check Grammar'} as I Type`, icon: on ? 'check' : null, onClick: () => toggleLiveCheck(kind) },
+    { label: 'Check Now', icon: 'spell', hint: 'F7', onClick: () => checkSpellingNow(kind) },
+    '-',
+    ...proofItems(),
+  ], { width: 240 });
+}
 function drawProofBtns() {
   for (const [btn, kind, label] of [[els.spellBtn, 'spell', 'Spelling'], [els.grammarBtn, 'grammar', 'Grammar']]) {
     if (!btn) continue;
@@ -1226,7 +1489,7 @@ function drawProofBtns() {
     btn.hidden = !app.book;
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-pressed', String(on));
-    btn.title = label;
+    btn.title = `${label} — click to turn on or off; right-click for the dictionary and rules`;
     const ic = kind === 'spell' ? (on ? 'spellAbc' : 'spellAbcOff') : (on ? 'grammar' : 'grammarOff');
     btn.replaceChildren(icon(ic, 16));
   }
@@ -1412,9 +1675,16 @@ const currentResearch = () => findResearch(app.currentId) || null;
 /** The book section being edited (a scene's chapter counts as its section). */
 const currentSection = () => app.book?.sections.find((s) => s.id === app.currentId) || findScene(app.currentId)?.chapter || null;
 const hasScenes = (s) => Array.isArray(s?.scenes) && s.scenes.length > 0;
+/**
+ * A journal entry's own text: once an entry has sub-entries, its opening text is kept as an untitled
+ * first sub-entry. It's shown and named as the entry itself (in the binder and above the editor).
+ */
+const isMainText = (chapter, sc) => isJournal(app.book) && !!sc && chapter?.scenes?.[0] === sc && !String(sc.title || '').trim();
+/** What the title field above the editor names: the entry for its own text, else what's open. */
+const titleNode = () => { const f = findScene(app.currentId); return f && isMainText(f.chapter, f.scene) ? f.chapter : currentScene() || currentResearch() || currentSection(); };
 function rejoin(chapter) {
   if (!hasScenes(chapter)) return;
-  const md = joinScenes(chapter.scenes, app.contents);
+  const md = joinScenes(chapter.scenes, app.contents, { headings: isJournal(app.book) });
   if (md !== app.contents[chapter.id]) { app.contents[chapter.id] = md; app.dirtyFiles.add(chapter.id); }
 }
 app.sections = () => prepare(app.book);
@@ -1430,6 +1700,7 @@ app.enableSection = enableSection;
 const TYPE_ICON = { 'title-page': 'doc', toc: 'ul', bibliography: 'cite', index: 'index', endnotes: 'footnote', 'about-author': 'doc', chapter: 'doc', glossary: 'book', contributors: 'people' };
 
 function refreshSidebar() {
+  checkDuplicateEntry();
   const sb = els.sidebar;
   const book = app.book;
   if (!book) return;
@@ -1440,7 +1711,8 @@ function refreshSidebar() {
   const numbered = numberSections(book.sections, templateById(book.template), book);
   const label = (s) => {
     const n = numbered.find((x) => x.id === s.id);
-    if (s.type === 'chapter') return s.title || (s.exclude ? 'Untitled Chapter' : n?.label) || 'Untitled Chapter';
+    if (s.type === 'chapter' && isScreenplay(book)) return s.title || 'New Scene';
+    if (s.type === 'chapter') return s.title || (s.exclude ? `Untitled ${isJournal(book) ? 'Entry' : 'Chapter'}` : n?.label) || `Untitled ${isJournal(book) ? 'Entry' : 'Chapter'}`;
     return n?.displayTitle || s.title || SECTION_TYPES[s.type]?.label;
   };
   sb.replaceChildren(els.sidebarRail);
@@ -1460,7 +1732,7 @@ function refreshSidebar() {
   };
   // The book: its cover (click for Book settings), and beside it Goals and Insights.
   const coverBtn = h('button', { class: 'sb-cover-btn', onclick: () => openBookSettings(app, 'general'), title: `${book.title || 'Untitled'}${book.author ? ` — ${book.author}` : ''}\nBook settings — details, cover, chapters, print`, 'aria-label': 'Book settings' },
-    h('div', { class: 'sb-cover' }, book.cover ? h('img', { src: assetUrl(book.cover), alt: '' }) : generatedCover(book.title, book.author, fontStack(templateById(book.template).head), book.subtitle, book.coverTone), h('div', { class: 'lib-spine' })));
+    h('div', { class: 'sb-cover' }, book.cover ? h('img', { src: assetUrl(book.cover), alt: '' }) : generatedCover(book.title, book.author, fontStack(templateById(book.template).head), book.subtitle, book.coverTone, coverStyle(book)), h('div', { class: 'lib-spine' })));
   // Beside the cover: Goals and, under it, Insights. The book search sits just below.
   const sideBtn = (cls, ic, text, sub, onclick, title) => h('button', { class: `sb-side-btn ${cls}`, onclick, title, 'aria-label': title.split(' — ')[0] }, icon(ic, 15), h('span', { class: 'sb-label' }, text), sub ? h('span', { class: 'sb-count' }, sub) : null);
   // The title across the top; under it the cover, and beside the cover two rows:
@@ -1481,13 +1753,21 @@ function refreshSidebar() {
   const navRow = (ic, text, sub, onclick, extra) => h('li', { class: 'sb-row nav' }, h('button', { class: 'sb-name', onclick }, icon(ic, 15), h('span', { class: 'sb-label' }, text), sub ? h('span', { class: 'sb-count' }, sub) : null), extra || null);
   // The outside of the book: the front cover before the front matter, the back cover after the back matter.
   scroller.append(coverRow('cover'));
-  for (const g of GROUPS) {
-    const included = book.sections.filter((s) => SECTION_TYPES[s.type]?.group === g.id && (s.enabled !== false || SECTION_TYPES[s.type].multi));
-    const available = book.sections.filter((s) => SECTION_TYPES[s.type]?.group === g.id && s.enabled === false && !SECTION_TYPES[s.type].multi);
+  const J = isJournal(book), SP = isScreenplay(book);
+  for (const g0 of GROUPS) {
+    // A journal: a front matter of title page and contents, then its entries; no back matter.
+    // A screenplay: its title page, then its scenes.
+    if ((J || SP) && g0.id === 'back') continue;
+    const g = J && g0.id === 'body' ? { ...g0, label: 'Entries' } : SP ? { ...g0, label: g0.id === 'body' ? 'Scenes' : 'Title Page' } : g0;
+    const included = book.sections.filter((s) => SECTION_TYPES[s.type]?.group === g.id && (s.enabled !== false || SECTION_TYPES[s.type].multi) && sectionAllowed(book, s.type));
+    const available = book.sections.filter((s) => SECTION_TYPES[s.type]?.group === g.id && s.enabled === false && !SECTION_TYPES[s.type].multi && sectionAllowed(book, s.type));
     const addBtn = h('button', { class: 'sb-add', title: `Add to ${g.label}`, 'aria-label': `Add to ${g.label}` }, icon('plus', 15));
     addBtn.addEventListener('click', () => {
       const items = [];
-      if (g.id === 'body') items.push({ label: 'Chapter', icon: 'doc', hint: '⇧⌘N', onClick: () => addSection('chapter') });
+      if (g.id === 'body') items.push({ label: J ? 'Entry' : 'Chapter', icon: 'doc', hint: '⇧⌘N', onClick: () => addSection('chapter') });
+      // A journal: a sub-entry under the entry that's open.
+      const openEntry = J ? findScene(app.currentId)?.chapter || (currentSection()?.type === 'chapter' ? currentSection() : null) : null;
+      if (g.id === 'body' && openEntry) items.push({ label: `Sub-entry in “${(openEntry.title || 'this entry').slice(0, 28)}”`, icon: 'scene', hint: '⌥⌘N', onClick: () => newSceneHere() });
       if (g.id === 'back') {
         // One alphabetical list: Appendix (any number) among the sections not yet in the book.
         const list = [{ label: 'Appendix', icon: 'doc', onClick: () => addSection('appendix') }, ...available.map((s) => ({ label: s.type === 'about-author' ? aboutAuthorsLabel(app.book) : SECTION_TYPES[s.type].label, icon: TYPE_ICON[s.type] || 'doc', hint: SECTION_TYPES[s.type].generated ? 'Automatic' : '', onClick: () => { s.enabled = true; app.markDirty(); selectSection(s.id); } }))];
@@ -1507,12 +1787,14 @@ function refreshSidebar() {
       const def = SECTION_TYPES[s.type];
       const sceneHit = filterActive() && hasScenes(s) && s.scenes.some(matchesFilter);
       const hit = filterActive() && (matchesFilter(s) || sceneHit);
-      const li = h('li', { class: `sb-row${s.id === app.currentId ? ' active' : ''}${s.exclude ? ' excluded' : ''}${filterActive() ? (hit ? ' hit' : ' dim') : ''}`, title: s.exclude ? 'Excluded from the book' : null, role: 'option', 'aria-selected': String(s.id === app.currentId), draggable: 'true', tabindex: -1 });
-      const scenes = hasScenes(s);
+      const own = isMainText(s, s.scenes?.[0]) && app.currentId === s.scenes[0].id; // a journal entry's own text is open
+      const li = h('li', { class: `sb-row${s.id === app.currentId || own ? ' active' : ''}${s.exclude ? ' excluded' : ''}${filterActive() ? (hit ? ' hit' : ' dim') : ''}`, title: s.exclude ? 'Excluded from the book' : null, role: 'option', 'aria-selected': String(s.id === app.currentId), draggable: 'true', tabindex: -1 });
+      const listed = hasScenes(s) ? s.scenes.filter((sc) => !isMainText(s, sc)) : [];
+      const scenes = listed.length > 0;
       const open = scenes && (app.expanded.has(s.id) || findScene(app.currentId)?.chapter === s || (filterActive() && s.scenes.some(matchesFilter)));
       const disc = scenes ? h('span', { class: `sb-disc${open ? ' open' : ''}`, role: 'button', 'aria-label': open ? 'Collapse scenes' : 'Expand scenes', onclick: (e) => { e.stopPropagation(); if (open) app.expanded.delete(s.id); else app.expanded.add(s.id); refreshSidebar(); } }, icon('next', 12)) : null;
       if (scenes) li.classList.add('has-scenes');
-      const num = s.type === 'chapter' && !s.exclude ? ++chapterNo : 0;
+      const num = s.type === 'chapter' && !s.exclude && !J ? ++chapterNo : 0; // a journal's entries go by their names, unnumbered
       // Body rows: a column for the scenes arrow, then the chapter's number (or the section's icon).
       const lead = g.id === 'body'
         ? [disc || h('span', { class: 'sb-disc sb-disc-none', 'aria-hidden': 'true' }), num ? h('span', { class: 'sb-num', 'aria-hidden': 'true' }, String(num)) : icon(TYPE_ICON[s.type] || 'doc', 15)]
@@ -1535,7 +1817,7 @@ function refreshSidebar() {
       li.addEventListener('dragleave', () => li.classList.remove('drop'));
       li.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); li.classList.remove('drop'); reorder(e.dataTransfer.getData('text/x-section'), s.id); });
       ul.append(li);
-      if (open) for (const [i, sc] of s.scenes.entries()) ul.append(sceneRow(s, sc, i));
+      if (open) for (const [i, sc] of s.scenes.entries()) if (!isMainText(s, sc)) ul.append(sceneRow(s, sc, i));
     }
     const shut = collapsedGroups.has(g.id) && !filterActive();
     const head = h('button', { class: 'sb-head-btn', 'aria-expanded': String(!shut), title: shut ? `Show ${g.label}` : `Hide ${g.label}`, onclick: () => { if (collapsedGroups.has(g.id)) collapsedGroups.delete(g.id); else collapsedGroups.add(g.id); saveCollapsed(); refreshSidebar(); } },
@@ -1556,6 +1838,7 @@ function refreshSidebar() {
   updateStatus();
 }
 app.refreshSidebar = refreshSidebar;
+app.toast = (...a) => toast(...a);
 
 /* ---- Audit: no number in the binder — Audit turns red when there's something to fix, and
    pointing at it says how much (the same count as the Audit window's To Fix). */
@@ -1587,6 +1870,7 @@ function auditSoon() {
   }, 2500);
 }
 app.openAudit = () => {
+  if (isJournal(app.book)) return; // a journal isn't checked for publishing
   if (!app.book) return;
   flushSerialize();
   openAudit({ book: app.book, contents: app.contents, sheet, proofList, dialect: settings.spellDialect || 'american', go: auditGo,
@@ -1687,7 +1971,14 @@ const labelById = (id) => bookLabels().find((l) => l.id === id);
 const binderFilter = { labels: new Set(), statuses: new Set(), excluded: false };
 const filterActive = () => binderFilter.labels.size + binderFilter.statuses.size > 0 || binderFilter.excluded;
 const clearFilter = () => { binderFilter.labels.clear(); binderFilter.statuses.clear(); binderFilter.excluded = false; refreshSidebar(); };
-const matchesFilter = (x) => (!binderFilter.labels.size || binderFilter.labels.has(x.label))
+// A label matches a part labeled in the binder, or one whose text has the label written in it ({#name}).
+const textHasLabel = (x, ids) => {
+  const names = [...ids].map((id) => labelById(id)?.name?.toLowerCase()).filter(Boolean);
+  if (!names.length) return false;
+  const texts = [app.contents[x.id], ...(x.scenes || []).map((sc) => app.contents[sc.id])];
+  return texts.some((t) => textLabels(t).some((n) => names.includes(n.toLowerCase())));
+};
+const matchesFilter = (x) => (!binderFilter.labels.size || binderFilter.labels.has(x.label) || textHasLabel(x, binderFilter.labels))
   && (!binderFilter.statuses.size || statusesOf(x).some((st) => binderFilter.statuses.has(st)))
   && (!binderFilter.excluded || !!x.exclude);
 
@@ -1714,6 +2005,7 @@ async function newLabel(target) {
   if (!existing) app.book.labels.push(lb);
   if (target) target.label = lb.id;
   app.markDirty(); refreshSidebar();
+  return lb.name;
 }
 function labelMenu(anchor, target, after) {
   popover(anchor, [
@@ -1772,6 +2064,7 @@ function filterMenu(anchor) {
 }
 /** The shared part of the chapter/scene context menu. */
 function organizeItems(anchor, target, onExport, insights) {
+  if (isJournal(app.book)) insights = null; // a journal has no Insights
   const lb = target.label && labelById(target.label);
   return [
     ...(insights ? [{ label: 'Insights', icon: 'chart', onClick: insights }] : []),
@@ -1785,14 +2078,16 @@ function rowMenu(anchor, s) {
   const def = SECTION_TYPES[s.type];
   const items = [...binderCardItems(s)];
   if (s.type === 'chapter') items.push(newChapterItem(s));
+  // A journal entry: its page's paper, colors and binding.
+  if (s.type === 'chapter' && isJournal(app.book)) items.push(pageTemplateItem(s, anchor));
   // A chapter's own row: a new scene at its start or its end (a chapter without scenes: before or after its text).
-  if (SCENE_TYPES.includes(s.type)) items.push(hasScenes(s)
+  if (SCENE_TYPES.includes(s.type) && !isScreenplay(app.book)) items.push(hasScenes(s)
     ? beforeAfterItem('New Scene', 'At the Beginning', () => addScene(s, 0), 'At the End', () => addScene(s))
     : beforeAfterItem('New Scene', 'Before the Text', () => addScene(s, 0), 'After the Text', () => addScene(s)));
   if (s.type === 'chapter' || SCENE_TYPES.includes(s.type)) items.push('-');
   if (!def.generated) items.push(...organizeItems(anchor, s, afterExportChange, SCENE_TYPES.includes(s.type) || FOLDER_TYPES.includes(s.type) ? () => openChapterInsights(s) : null));
-  if (['chapter', 'prologue', 'epilogue'].includes(s.type)) {
-    // Drop caps are set for the book in Book settings; a chapter can skip its own.
+  if (['chapter', 'prologue', 'epilogue'].includes(s.type) && !isJournal(app.book)) {
+    // Drop caps are set for the book in Book settings; a chapter can skip its own. (A journal has none.)
     items.push({ label: 'Drop Cap', icon: s.dropCap !== false ? 'check' : 'dropcap', hint: s.dropCap !== false ? 'on' : 'off', onClick: () => {
       if (s.dropCap === false) delete s.dropCap; else s.dropCap = false;
       app.markDirty(); app.htmlCache.clear(); app.refreshPreview(true);
@@ -1805,7 +2100,7 @@ function rowMenu(anchor, s) {
     if (SCENE_TYPES.includes(s.type)) {
       items.push('-');
       if (hasScenes(s)) items.push({ label: 'Combine Scenes into Chapter', icon: 'doc', onClick: () => combineScenes(s) });
-      else items.push({ label: 'Split into Scenes', icon: 'scene', hint: 'at scene breaks', onClick: () => splitChapter(s) });
+      else if (!isJournal(app.book)) items.push({ label: 'Split into Scenes', icon: 'scene', hint: 'at scene breaks', onClick: () => splitChapter(s) });
     }
     items.push('-', { label: 'Delete…', icon: 'trash', danger: true, onClick: () => deleteSection(s.id) });
   } else {
@@ -1814,7 +2109,78 @@ function rowMenu(anchor, s) {
   popover(anchor, items, { width: 210 });
 }
 
+/**
+ * A journal entry titled the same as another entry (two for one day, say): the title is marked and a
+ * note offers to go to the other one, where a sub-entry can be added instead. Nothing is blocked.
+ */
+function checkDuplicateEntry() {
+  // (A journal shows no notes under its titles.)
+  if (!els.dupNote) return;
+  els.dupNote.hidden = true;
+  els.secTitle.classList.remove('dup-title');
+}
+app.checkDuplicateEntry = checkDuplicateEntry;
+
+/**
+ * Choose a journal entry's paper: plain, ruled or graph, portrait or landscape. Resolves with
+ * { paper, orientation }, or null if cancelled. Arrow keys move within a row; Return accepts.
+ */
+async function choosePaper(start, { title = 'Paper', ok = 'Done' } = {}) {
+  const pick = { paper: entryPaper(start) };
+  const list = PAPERS.map((p) => ({ ...p, label: p.short || p.label }));
+  const wrap = h('div', { class: 'jp-row', role: 'radiogroup', 'aria-label': 'Paper' });
+  const draw = () => { for (const b of wrap.children) { const on = b.dataset.v === pick.paper; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } };
+  for (const o of list) {
+    wrap.append(h('button', { type: 'button', class: 'jp-tile', role: 'radio', 'data-v': o.id,
+      onclick: () => { pick.paper = o.id; draw(); },
+      onkeydown: (e) => {
+        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const i = list.findIndex((x) => x.id === pick.paper);
+        pick.paper = list[(i + d + list.length) % list.length].id; draw(); wrap.querySelector('.on')?.focus();
+      } },
+    h('span', { class: `jp-swatch jp-${o.id}`, 'aria-hidden': 'true' }), h('span', { class: 'jp-name' }, o.label)));
+  }
+  draw();
+  const res = await dialog({ title, body: h('div', { class: 'jp-body' }, wrap), ok });
+  return res ? { ...pick } : null;
+}
+
+/**
+ * A journal's new entry: first its paper (the last one chosen is ready, so Return is enough), then
+ * the entry, after the last one and untitled like a book's new chapter. You title it (⇧⌘D or the
+ * calendar button puts in today's date).
+ */
+async function newJournalEntry({ before, after } = {}) {
+  const pick = await choosePaper(newEntryPaper(app.book), { title: 'New Entry', ok: 'Add Entry' });
+  if (!pick || !app.book) return;
+  app.book.journalPaper = pick;
+  const s = { id: newId('cha'), type: 'chapter', enabled: true, title: '', paper: pick.paper, stats: { created: new Date().toISOString(), days: {} } };
+  const list = app.book.sections;
+  const last = list.map((x) => x.type).lastIndexOf('chapter');
+  const at = before ? list.indexOf(before) : after ? list.indexOf(after) + 1 : last + 1;
+  list.splice(at > 0 ? at : list.length, 0, s);
+  app.contents[s.id] = '';
+  app.dirtyFiles.add(s.id);
+  app.markDirty();
+  selectSection(s.id);
+  els.secTitle.focus();
+}
+
+/** The Look menu's paper, for the open entry. */
+app.setEntryPaper = (entry, paper) => {
+  if (!isJournal(app.book) || entry?.type !== 'chapter') return;
+  entry.paper = paper; app.book.journalPaper = { paper };
+  app.markDirty(); refreshSidebar(); schedulePreview(false, true);
+};
+
 function addSection(type, { before, after } = {}) {
+  if (isJournal(app.book)) {
+    if (type !== 'chapter') return;
+    newJournalEntry({ before, after });
+    return;
+  }
   const s = { id: newId(type.slice(0, 3)), type, enabled: true, title: type === 'chapter' ? '' : 'Appendix', stats: { created: new Date().toISOString(), days: {} } };
   const list = app.book.sections;
   const cur = currentSection();
@@ -1829,9 +2195,12 @@ function addSection(type, { before, after } = {}) {
   list.splice(idx, 0, s);
   app.contents[s.id] = '';
   app.dirtyFiles.add(s.id);
-  if (type === 'chapter') withFirstScene(s);
+  if (type === 'chapter' && !isScreenplay(app.book)) withFirstScene(s);
+  if (type === 'chapter' && isScreenplay(app.book)) { s.title = ''; app.contents[s.id] = ''; }
   app.markDirty();
   selectSection(s.id);
+  // A screenplay's new scene: the cursor waits on an empty scene heading.
+  if (type === 'chapter' && isScreenplay(app.book)) { app.editor.startScene(); app.editor.setCursor(1); return; }
   els.secTitle.focus();
 }
 /** A new chapter starts with one scene, “Scene One” (as in a new book), shown open in the binder. */
@@ -1913,7 +2282,7 @@ function reorder(fromId, toId) {
 }
 
 function selectSection(id, goTo) {
-  flushSerialize();
+  flushSerialize({ split: true });
   // Choosing a chapter, scene or note ends template browsing: the device shows the book.
   if (app.tplBrowsing || app.tplExample) { document.querySelector('.ts-list')?.remove(); app.tplBrowsing = false; app.tplExample = false; }
   if (findScene(id)) return selectScene(id);
@@ -1924,7 +2293,7 @@ function selectSection(id, goTo) {
   }
   const s = app.book.sections.find((x) => x.id === id);
   if (!s) return;
-  if (hasScenes(s)) return selectChapterOverview(s, goTo);
+  if (hasScenes(s)) return isJournal(app.book) ? selectScene(s.scenes[0].id) : selectChapterOverview(s, goTo);
   app.currentId = id;
   app.previewId = id;
   app.previewSpecial = null;
@@ -1933,10 +2302,10 @@ function selectSection(id, goTo) {
   els.secTitle.hidden = !!def.generated || ['dedication', 'epigraph', 'copyright'].includes(s.type);
   const aboutLbl = s.type === 'about-author' ? aboutAuthorsLabel(app.book) : '';
   els.secTitle.value = aboutLbl && /^about the authors?$/i.test((s.title || '').trim()) ? aboutLbl : s.title || '';
-  els.secTitle.placeholder = s.type === 'chapter' ? 'Chapter title' : aboutLbl || def.label;
+  els.secTitle.placeholder = s.type === 'chapter' ? (isJournal(app.book) ? 'Title' : 'Chapter title') : aboutLbl || def.label;
   els.headRow.hidden = s.type !== 'chapter';
   els.sceneBtn.hidden = !SCENE_TYPES.includes(s.type);
-  els.sceneBtnLabel.textContent = 'Scenes';
+  els.sceneBtnLabel.textContent = JW('Scenes');
   els.secSub.hidden = !SCENE_TYPES.includes(s.type); els.secSub.value = s.subtitle || '';
   showNotesButton(s);
   syncHeadSel();
@@ -1958,13 +2327,13 @@ function selectSection(id, goTo) {
 /* ================================================================ scenes */
 
 function sceneLabel(sc, i) {
-  return sc.title || sceneSnippet(app.contents[sc.id]) || `Scene ${i + 1}`;
+  return sc.title || sceneSnippet(app.contents[sc.id]) || JW(`Scene ${i + 1}`);
 }
 
 function sceneRow(chapter, sc, i) {
   const active = sc.id === app.currentId;
   const li = h('li', { class: `sb-row scene${active ? ' active' : ''}${sc.exclude ? ' excluded' : ''}${filterActive() ? (matchesFilter(sc) ? ' hit' : ' dim') : ''}`, title: sc.exclude ? 'Excluded from the book' : null, role: 'option', 'aria-selected': String(active), draggable: 'true', tabindex: -1 });
-  const name = h('button', { class: 'sb-name', title: 'Double-click to rename', onclick: (e) => { if (e.detail >= 2) renameInBinder(name, sc, `Scene ${i + 1}`); else selectSection(sc.id); }, oncontextmenu: (e) => { e.preventDefault(); sceneMenu(name, chapter, sc); } },
+  const name = h('button', { class: 'sb-name', title: 'Double-click to rename', onclick: (e) => { if (e.detail >= 2) renameInBinder(name, sc, JW(`Scene ${i + 1}`)); else selectSection(sc.id); }, oncontextmenu: (e) => { e.preventDefault(); sceneMenu(name, chapter, sc); } },
     icon('scene', 14), ...rowDecor(sc).slice(0, 1), h('span', { class: 'sb-label' }, sceneLabel(sc, i)), ...rowDecor(sc).slice(1), sc.exclude ? h('span', { class: 'sb-excl', title: 'Excluded from the book' }, icon('eyeOff', 13)) : null);
   const more = h('button', { class: 'sb-more', title: 'More', 'aria-label': 'More', onclick: (e) => { e.stopPropagation(); sceneMenu(more, chapter, sc); } }, icon('more', 16));
   li.append(name, more);
@@ -2051,6 +2420,10 @@ function beforeAfterItem(label, beforeLabel, before, afterLabel, after) {
 }
 const newChapterItem = (chapter) => beforeAfterItem('New Chapter', 'Before This Chapter', () => addSection('chapter', { before: chapter }), 'After This Chapter', () => addSection('chapter', { after: chapter }));
 
+/** Template… : this page's paper, colors and binding (a sub-entry with its own starts a new page). */
+function pageTemplateItem(part, anchor) {
+  return { label: 'Template…', icon: 'palette', hint: 'this page', onClick: () => setTimeout(() => app.journal.templateMenu(part, anchor)) };
+}
 function sceneMenu(anchor, chapter, sc) {
   const i = chapter.scenes.indexOf(sc);
   const others = app.book.sections.filter((x) => (x.type === 'chapter' || x.type === 'appendix') && x !== chapter);
@@ -2059,6 +2432,7 @@ function sceneMenu(anchor, chapter, sc) {
     ...binderCardItems(chapter, i),
     newChapterItem(chapter),
     beforeAfterItem('New Scene', 'Before This Scene', () => addScene(chapter, i), 'After This Scene', () => addScene(chapter, i + 1)),
+    ...(isJournal(app.book) ? [pageTemplateItem(isMainText(chapter, sc) ? chapter : sc, anchor)] : []),
     '-',
     ...organizeItems(anchor, sc, () => { rejoin(chapter); afterExportChange(); }, () => openSceneInsights(chapter, sc)),
     '-',
@@ -2159,7 +2533,7 @@ function sceneActions(anchor) {
   } else {
     items.push(
       { header: 'Work on this chapter in scenes' },
-      { label: 'Split at Scene Breaks', icon: 'scene', onClick: () => splitChapter(chapter) },
+      ...(isJournal(app.book) ? [] : [{ label: 'Split at Scene Breaks', icon: 'scene', onClick: () => splitChapter(chapter) }]),
       { label: 'Split at Cursor', icon: 'scene', hint: `${mod}K`, onClick: () => splitAtCursor() },
       { label: 'Add a New Scene', icon: 'plus', hint: `${mod}N`, onClick: () => addScene(chapter) },
     );
@@ -2328,8 +2702,8 @@ function openIndexCards({ onChange } = {}) {
  * where it goes) when Research has cards, and Add Card.
  */
 function binderCardItems(chapter, sceneIndex = null) {
-  // For now index cards only go into Research (putting them back in the book comes later).
-  if (!SCENE_TYPES.includes(chapter.type) && chapter.type !== 'chapter') return [];
+  // For now index cards only go into Research (putting them back in the book comes later). A journal has none.
+  if (isJournal(app.book) || (!SCENE_TYPES.includes(chapter.type) && chapter.type !== 'chapter')) return [];
   const id = sceneIndex != null ? chapter.scenes?.[sceneIndex]?.id || chapter.id : chapter.id;
   return [{ label: 'Add Card', icon: 'card', onClick: () => newCard({ from: noteWhere(id) }) }, '-'];
 }
@@ -2419,6 +2793,8 @@ function splitChapter(chapter) {
 function addScene(chapter, at, { title = '', text = '' } = {}) {
   const wasEmpty = !hasScenes(chapter);
   ensureScenes(chapter, false);
+  // A journal's new sub-entry is numbered: 1, 2, 3… (rename it to anything).
+  if (!title && isJournal(app.book)) title = String(nextSubEntryNumber(chapter));
   const sc = { id: newId('sce'), title, stats: { created: new Date().toISOString(), days: {} } };
   chapter.scenes.splice(at ?? chapter.scenes.length, 0, sc);
   app.contents[sc.id] = text;
@@ -2426,7 +2802,7 @@ function addScene(chapter, at, { title = '', text = '' } = {}) {
   rejoin(chapter);
   app.expanded.add(chapter.id);
   app.markDirty();
-  if (wasEmpty) toast('Your chapter text is now the first scene');
+  if (wasEmpty && !isJournal(app.book)) toast('Your chapter text is now the first scene');
   selectSection(sc.id);
   els.secTitle.focus();
 }
@@ -2469,7 +2845,7 @@ function moveSceneTo(sceneId, target, index) {
 
 function combineScenes(chapter) {
   flushSerialize();
-  app.contents[chapter.id] = joinScenes(chapter.scenes, app.contents, { all: true });
+  app.contents[chapter.id] = joinScenes(chapter.scenes, app.contents, { all: true, headings: isJournal(app.book) });
   for (const sc of chapter.scenes) { app.removed.push(sc.id); app.dirtyFiles.delete(sc.id); app.editor.forget(sc.id); delete app.contents[sc.id]; }
   delete chapter.scenes;
   app.dirtyFiles.add(chapter.id);
@@ -2480,6 +2856,7 @@ function combineScenes(chapter) {
 }
 
 function resetHeaderControls() {
+  els.secTitle.classList.remove('sub');
   els.backToResearch.hidden = true; els.headRow.hidden = true; els.secTitle.hidden = false; els.sceneBtn.hidden = true;
   els.secSub.hidden = true; els.commentsBtn.hidden = true;
   els.secExtra.replaceChildren();
@@ -2492,11 +2869,20 @@ function selectScene(id) {
   app.previewSpecial = null;
   const n = numberSections(app.book.sections, templateById(app.book.template), app.book).find((x) => x.id === chapter.id);
   resetHeaderControls();
-  els.secKind.textContent = `${n?.tocTitle || chapter.title || 'Chapter'} · Scene ${index + 1} of ${chapter.scenes.length}`;
-  els.secTitle.value = scene.title || '';
-  els.secTitle.placeholder = 'Scene title';
+  if (isMainText(chapter, scene)) {
+    els.secKind.textContent = 'Journal entry';
+    els.secTitle.classList.remove('sub');
+    els.secTitle.value = chapter.title || '';
+    els.secTitle.placeholder = 'Title';
+  } else {
+    // A journal's sub-entry: smaller than its entry's title, and no "1 of 3".
+    els.secKind.textContent = isJournal(app.book) ? `${chapter.title || 'Entry'} · Sub-entry` : `${n?.tocTitle || chapter.title || JW('Chapter')} · ${JW('Scene')} ${index + 1} of ${chapter.scenes.length}`;
+    els.secTitle.classList.toggle('sub', isJournal(app.book));
+    els.secTitle.value = scene.title || '';
+    els.secTitle.placeholder = isJournal(app.book) ? 'Title' : 'Scene title';
+  }
   els.sceneBtn.hidden = false;
-  els.sceneBtnLabel.textContent = `Scene ${index + 1} of ${chapter.scenes.length}`;
+  els.sceneBtnLabel.textContent = isJournal(app.book) ? JW('Scene') : `${JW('Scene')} ${index + 1} of ${chapter.scenes.length}`;
   showNotesButton(scene);
   els.secExtra.replaceChildren(); // no Insights/Label/Status row in the editor (they're in the binder's right-click menu)
   els.genMount.hidden = true;
@@ -2515,10 +2901,10 @@ function selectChapterOverview(chapter, goTo) {
   resetHeaderControls();
   selectSectionHeader(chapter);
   els.secTitle.value = chapter.title || '';
-  els.secTitle.placeholder = 'Chapter title';
+  els.secTitle.placeholder = isJournal(app.book) ? 'Title' : 'Chapter title';
   els.headRow.hidden = chapter.type !== 'chapter';
   els.sceneBtn.hidden = false;
-  els.sceneBtnLabel.textContent = `${chapter.scenes.length} Scene${chapter.scenes.length === 1 ? '' : 's'}`;
+  els.sceneBtnLabel.textContent = JW(`${chapter.scenes.length} Scene${chapter.scenes.length === 1 ? '' : 's'}`);
   els.secSub.hidden = false; els.secSub.value = chapter.subtitle || '';
   showNotesButton(chapter);
   syncHeadSel();
@@ -2530,20 +2916,20 @@ function selectChapterOverview(chapter, goTo) {
       onclick: (e) => { if (!e.target.closest('.sc-tools')) selectSection(sc.id); },
       onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); selectSection(sc.id); } },
       oncontextmenu: (e) => { e.preventDefault(); sceneMenu(e.currentTarget, chapter, sc); } },
-    h('div', { class: 'sc-num' }, `Scene ${i + 1}`, sc.exclude ? h('span', { class: 'sc-excl', title: 'Excluded from the book' }, icon('ignore', 12), 'Excluded') : null),
-    h('b', {}, sc.title || 'Untitled scene'),
+    h('div', { class: 'sc-num' }, JW(`Scene ${i + 1}`), sc.exclude ? h('span', { class: 'sc-excl', title: JW('Excluded from the book') }, icon('ignore', 12), 'Excluded') : null),
+    h('b', {}, sc.title || JW('Untitled scene')),
     h('p', {}, sceneSnippet(app.contents[sc.id], 28) || 'Empty'),
     h('small', {}, `${countWords(app.contents[sc.id]).toLocaleString()} words`),
     // Only a trash button on the card (Insights, Label and Status are in the binder's right-click menu).
     h('div', { class: 'ch-tools sc-tools', onmousedown: (e) => e.stopPropagation(), draggable: 'false', ondragstart: (e) => { e.preventDefault(); e.stopPropagation(); } },
-      h('button', { type: 'button', class: 'chip-toggle ch-chip ch-delete', title: 'Delete this scene — it goes to the Recycle Bin', 'aria-label': 'Delete this scene', onclick: (e) => { e.stopPropagation(); deleteScene(chapter, sc, { stay: true }); } }, icon('trash', 13))));
+      h('button', { type: 'button', class: 'chip-toggle ch-chip ch-delete', title: JW('Delete this scene — it goes to the Recycle Bin'), 'aria-label': JW('Delete this scene'), onclick: (e) => { e.stopPropagation(); deleteScene(chapter, sc, { stay: true }); } }, icon('trash', 13))));
     return dragCard(chapter, sc, i, card);
   }),
-  h('button', { class: 'scene-card add', onclick: () => addScene(chapter) }, icon('plus', 22), h('span', {}, 'Add Scene')));
+  h('button', { class: 'scene-card add', onclick: () => addScene(chapter) }, icon('plus', 22), h('span', {}, JW('Add Scene'))));
   // The chapter as a whole: Insights, label, status and export.
   els.genMount.replaceChildren(h('div', { class: 'gen-panel wide' },
     cards,
-    h('div', { class: 'btn-row' }, h('button', { class: 'btn small', onclick: () => combineScenes(chapter) }, 'Combine into One Chapter'))));
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn small', onclick: () => combineScenes(chapter) }, JW('Combine into One Chapter')))));
   app.expanded.add(chapter.id);
   refreshSidebar();
   pendingGoTo = goTo || 'start';
@@ -2844,10 +3230,10 @@ function coverRow(key) {
   const b = app.book;
   const front = key === 'cover';
   const label = front ? 'Front Cover' : 'Back Cover';
-  const state = b[key] ? 'Image' : front ? 'Generated' : b.description?.trim() ? 'Description' : 'Not set';
+  const state = b[key] ? 'Image' : 'Generated'; // without a picture, the back matches the front
   const tip = front
     ? (b[key] ? 'Front Cover — your cover image. Click to see it in the preview and change it.' : 'Front Cover — made from the title and author until you add an image. Click to see it and add one.')
-    : (b[key] ? 'Back Cover — your back-cover image. Click to see it in the preview and change it.' : b.description?.trim() ? 'Back Cover — made from the book’s description. Click to see it and add an image.' : 'Back Cover — not set yet. Add an image or a description.');
+    : (b[key] ? 'Back Cover — your back-cover image. Click to see it in the preview and change it.' : b.description?.trim() ? 'Back Cover — made from the book’s logline. Click to see it and add an image.' : 'Back Cover — not set yet. Add an image or a logline.');
   const active = app.previewSpecial === (front ? 'cover' : 'end');
   return h('section', { class: `sb-group nav-group sb-cover-group ${front ? 'front' : 'back'}` }, h('ul', { class: 'sb-list' },
     h('li', { class: `sb-row nav sb-cover-row${active ? ' active' : ''}` }, h('button', { class: 'sb-name', title: tip, onclick: () => {
@@ -3191,7 +3577,7 @@ app.previewJump = (where) => {
 /** The preview's Contents button: every part of the book, front cover to back. */
 app.previewContents = (anchor) => {
   const numbered = numberSections(app.book.sections, templateById(app.book.template), app.book).filter((s) => !s.exclude);
-  const groups = { front: 'Front Matter', body: 'Body', back: 'Back Matter' };
+  const groups = { front: isScreenplay(app.book) ? 'Title' : 'Front Matter', body: isJournal(app.book) ? 'Entries' : isScreenplay(app.book) ? 'Scenes' : 'Body', back: 'Back Matter' };
   const items = [{ label: 'Front Cover', icon: 'cover', onClick: () => app.previewJump('cover') }];
   let g = null;
   for (const s of numbered) {
@@ -3245,7 +3631,8 @@ function bookTextIds() {
  * — with Undo — and from then on typing and the grammar checker follow it.
  */
 const bookQuotes = () => (app.book?.quoteStyle === 'straight' ? 'straight' : 'smart');
-const bookSpacing = () => (app.book?.sentenceSpacing === 'two' ? 'two' : 'one');
+// Spaces after a sentence: one setting for every book (Settings › Spelling & Grammar, Tools, or right-click the checker buttons).
+const bookSpacing = () => (settings.sentenceSpacing === 'two' ? 'two' : 'one');
 function applyBookTypography() {
   setQuoteMode(bookQuotes());
   setSentenceSpacing(bookSpacing());
@@ -3256,16 +3643,34 @@ function toolsMenu(anchor) {
   // A plain menu. Each choice fixes the whole book right away (with Undo), even if it's already the one in use.
   const q = bookQuotes(), sp = bookSpacing();
   const pick = (on, label, hint, run) => ({ label, hint, icon: on ? 'check' : null, onClick: run });
+  // Change case: what's selected in the editor, or with nothing selected all of its text (never the title).
+  const hasSel = app.editor && !app.editor.view.state.selection.empty;
+  const caseTarget = hasSel ? 'selection' : currentScene() && titleNode() === currentScene() ? 'this scene' : 'this chapter';
+  const caseItem = (mode, label) => ({ label, hint: caseTarget, onClick: () => runCase(mode, hasSel) });
   popover(anchor, [
+    ...(!els.editorMount.hidden ? [
+      { header: hasSel ? 'Change case — selected text' : 'Change case — all the text here' },
+      caseItem('upper', 'UPPERCASE'),
+      caseItem('lower', 'lowercase'),
+      caseItem('sentences', 'Capitalize Sentences'),
+      '-',
+    ] : []),
     { header: 'Quotes' },
     pick(q === 'smart', 'Curly Quotes', '“ ”', () => { app.book.quoteStyle = 'smart'; app.markDirty(); applyBookTypography(); runTypography('smart'); }),
     pick(q === 'straight', 'Straight Quotes', '" "', () => { app.book.quoteStyle = 'straight'; app.markDirty(); applyBookTypography(); runTypography('straight'); }),
     '-',
     { header: 'Clean up spaces after punctuation' },
-    pick(sp === 'one', 'One Space', '. A', () => { app.book.sentenceSpacing = 'one'; app.markDirty(); applyBookTypography(); runTypography('onespace'); }),
-    pick(sp === 'two', 'Two Spaces', '.  A', () => { app.book.sentenceSpacing = 'two'; app.markDirty(); applyBookTypography(); runTypography('twospace'); }),
+    pick(sp === 'one', 'One Space', '. A', () => { updateSettings({ sentenceSpacing: 'one' }).then(applyBookTypography); runTypography('onespace'); }),
+    pick(sp === 'two', 'Two Spaces', '.  A', () => { updateSettings({ sentenceSpacing: 'two' }).then(applyBookTypography); runTypography('twospace'); }),
   ], { width: 250 });
 }
+/** Tools › Change case, in the editor (Undo puts it back). */
+function runCase(mode, hadSelection) {
+  const changed = app.editor.changeCase(mode);
+  const where = hadSelection ? 'The selection' : currentScene() && titleNode() === currentScene() ? 'This scene' : 'This chapter';
+  if (!changed && !isJournal(app.book)) toast(mode === 'sentences' ? `${where} already starts every sentence with a capital` : `${where} is already ${mode === 'upper' ? 'uppercase' : 'lowercase'}`, 'ok', 2200);
+}
+
 function runTypography(kind) {
   flushSerialize();
   // The whole book: every text with something to change; Undo puts them all back.
@@ -3298,9 +3703,15 @@ function runTypography(kind) {
   toast(h('span', {}, `${n.toLocaleString()} change${n === 1 ? '' : 's'} in the book `, undo), 'ok', 8000);
 }
 
-function flushSerialize() {
-  if (!pendingSerialize || !app.currentId) return;
+let splitDue = false; // a screenplay scene was edited: it may have a new scene heading to split off
+function flushSerialize({ follow = false, split: splitNow = false } = {}) {
+  if (!app.currentId || !(pendingSerialize || (splitDue && (follow || splitNow)))) return;
   pendingSerialize = false;
+  // A screenplay: a new scene heading typed in a scene starts a new scene in the binder.
+  const cur = isScreenplay(app.book) && !currentResearch() ? app.book.sections.find((x) => x.id === app.currentId && x.type === 'chapter') : null;
+  const split = cur && splitDue && (follow || splitNow) ? app.editor.splitScenes() : null;
+  // Tried while typing and nothing to split yet (or a heading still being typed): try again later.
+  if (!cur || split || splitNow) splitDue = false;
   const md = app.editor.markdown();
   if (md === app.contents[app.currentId]) return;
   app.contents[app.currentId] = md;
@@ -3310,10 +3721,34 @@ function flushSerialize() {
     trackWords(app.currentId);
     const sc = findScene(app.currentId);
     if (sc) rejoin(sc.chapter);
+    // A screenplay's scene is named by its heading.
+    if (isScreenplay(app.book)) {
+      const s = app.book.sections.find((x) => x.id === app.currentId && x.type === 'chapter');
+      const hd = s ? sceneHeading(md) : '';
+      if (s && hd && hd.toUpperCase() !== s.title) { s.title = hd.toUpperCase(); refreshSidebar(); }
+    }
+  }
+  if (split) {
+    const list = app.book.sections;
+    const made = split.parts.map((part) => {
+      const n = { id: newId('cha'), type: 'chapter', enabled: true, title: (sceneHeading(part) || '').toUpperCase(), stats: { created: new Date().toISOString(), days: {} } };
+      app.contents[n.id] = part;
+      app.dirtyFiles.add(n.id);
+      return n;
+    });
+    list.splice(list.indexOf(cur) + 1, 0, ...made);
+    refreshSidebar();
+    // Still writing in the new scene: carry on there, at the same place.
+    if (follow && split.cursorPart >= 0) {
+      app.markDirty();
+      selectSection(made[split.cursorPart].id);
+      app.editor.setCursor(split.cursorOffset);
+      return;
+    }
   }
   app.markDirty();
 }
-const flushSerializeSoon = debounce(() => { flushSerialize(); }, 400);
+const flushSerializeSoon = debounce(() => { flushSerialize({ follow: true }); }, 400);
 
 const TEMPLATE_EXAMPLE = [
   'Morning came slowly to the valley, spilling over the ridge like honey from a tipped jar. Mara had been awake for an hour already, listening to the house settle and the kettle tick as it cooled.',
@@ -3339,6 +3774,22 @@ app.renderSectionHtml = (sec, extra = {}) => {
   });
   if (!generated) app.htmlCache.set(sec.id, { src, key, html: r.html });
   return r.html;
+};
+/**
+ * A journal entry as pages (see entryPages): [{ key, owner, ids, html }]. A sub-entry with its own
+ * paper, colors or binding starts a new page; the entry's title heads only the first.
+ */
+app.journalPages = (sec) => {
+  const src = app.book.sections.find((x) => x.id === sec.id) || sec;
+  const groups = entryPages(src);
+  if (groups.length === 1) return [{ key: sec.id, owner: groups[0].owner, entry: src, ids: [src.id, ...(src.scenes || []).map((sc) => sc.id)], html: app.renderSectionHtml(sec) }];
+  return groups.map((g, i) => {
+    const key = i ? `${sec.id}--${g.owner.id}` : sec.id;
+    const md = joinScenes(g.scenes, app.contents, { headings: true });
+    let html = renderSection({ ...sec, id: key }, { book: app.book, contents: { ...app.contents, [key]: md }, assetUrl, sections: app.sections() }).html;
+    if (i) html = html.replace(/<header class="bk-head">[\s\S]*?<\/header>/, '');
+    return { key, owner: g.owner, entry: src, ids: [...(i ? [] : [src.id]), ...g.scenes.map((sc) => sc.id)], html };
+  });
 };
 function collectNotes() {
   if (app.book.notesPlacement !== 'book') return [];
@@ -3377,7 +3828,7 @@ function safePreview() {
 app.refreshPreview = (full = false) => { if (full) fullPrint = true; app.htmlCache.clear(); app.editor?.refreshCitations(); if (app.view === 'research') drawResearchView(); schedulePreview(false, true); };
 app.refreshPreviewSoon = debounce(() => app.refreshPreview(), 250);
 app.refreshAll = () => {
-  app.htmlCache.clear(); refreshSidebar(); app.device.build(); fullPrint = true; schedulePreview(false, true);
+  app.htmlCache.clear(); refreshSidebar(); app.device.build(); app.journal?.restyle(); fullPrint = true; schedulePreview(false, true);
   for (const el of document.querySelectorAll('.ts-strip')) el.draw?.();
 };
 
@@ -3407,7 +3858,12 @@ function renderPreview() {
   if (caret && scHere) {
     // Blocks before this scene: earlier scenes plus one scene break each.
     let offset = 0;
-    for (const prev of scHere.chapter.scenes.slice(0, scHere.index)) if ((app.contents[prev.id] || '').trim()) offset += countBlocks(app.contents[prev.id]) + 1;
+    const J = isJournal(app.book);
+    for (const prev of scHere.chapter.scenes.slice(0, scHere.index)) {
+      if (J) offset += (String(prev.title || '').trim() ? 1 : 0) + ((app.contents[prev.id] || '').trim() ? countBlocks(app.contents[prev.id]) : 0);
+      else if ((app.contents[prev.id] || '').trim()) offset += countBlocks(app.contents[prev.id]) + 1;
+    }
+    if (J && String(scHere.scene.title || '').trim()) offset += 1; // this sub-entry's own heading
     caret = { ...caret, index: caret.index + offset };
   }
   const goTo = pendingGoTo;
@@ -3417,6 +3873,11 @@ function renderPreview() {
   els.printHost.classList.toggle('excluded', excluded);
 
   if (app.view === 'research') { drawResearchView(); return; }
+  if (app.view === 'script') { app.script.render({ currentId: findScene(app.currentId)?.chapter.id || app.currentId }); return; }
+  if (app.view === 'journal') {
+    app.journal.render({ sections, currentId: findScene(app.currentId)?.chapter.id || app.currentId, caret: editingHere ? caret : null });
+    return;
+  }
   // Example text only while a template list or the gallery is really open. If one went away
   // without saying so, never leave the device stuck on the example: show the book again.
   if (app.tplBrowsing && !document.querySelector('.ts-list, .tpl-grid')) { app.tplBrowsing = false; app.tplExample = false; }
@@ -3461,14 +3922,27 @@ app.setTemplateBrowsing = (on) => {
 };
 
 function setView(v) {
+  // The notebook view is a journal's only; a book's is the e-book or print view.
+  if (app.book && isJournal(app.book) && v !== 'research') v = 'journal';
+  else if (app.book && isScreenplay(app.book) && v !== 'research') v = 'script';
+  else if (v === 'journal' || v === 'script') v = 'device';
   app.view = v;
   els.viewSeg.setValue(v);
-  const row1 = v === 'print' ? app.print?.row1 : v === 'device' ? app.device?.row1 : null;
+  // A journal shows only its Journal view, so there's no view switch: its options sit on the one row.
+  // (A book's Journal view keeps its options on a second row, under the switch.)
+  const J = isJournal(app.book) && v === 'journal';
+  els.viewSeg.hidden = isJournal(app.book) || isScreenplay(app.book);
+  const row1 = v === 'print' ? app.print?.row1 : v === 'device' ? app.device?.row1 : J ? app.journal?.row1 : v === 'script' ? app.script?.row1 : null;
   els.pvRow1.replaceChildren(...(row1 ? [row1] : []));
-  const zoom = v === 'print' ? app.print?.zoom : v === 'device' ? app.device?.zoom : null;
+  const zoom = v === 'print' ? app.print?.zoom : v === 'device' ? app.device?.zoom : J ? app.journal?.zoom : v === 'script' ? app.script?.zoom : null;
   els.pvZoom.replaceChildren(...(zoom ? [zoom] : []));
+  els.pvRow2.hidden = v !== 'journal' || J;
+  els.pvRow2.replaceChildren(...(v === 'journal' && !J ? [app.journal.zoom, app.journal.row1] : []));
+  for (const b of els.viewSeg.children) b.hidden = false;
   els.deviceHost.hidden = v !== 'device';
   els.printHost.hidden = v !== 'print';
+  els.journalHost.hidden = v !== 'journal';
+  els.scriptHost.hidden = v !== 'script';
   els.researchHost.hidden = v !== 'research';
   if (v === 'print') fullPrint = true;
   schedulePreview(false, true);
@@ -3552,11 +4026,22 @@ function loadBookData(data) {
   if (!data) return;
   // Leaving a book: its stopwatch time for today is saved before the next book opens.
   if (app.book) safely(() => app.goals.stopwatchStop(), 'stopwatch');
-  if (data.book?.kind && data.book.kind !== 'book') {
-    toast('That project isn’t a book. This version of My Book Editor opens books only.', 'error', 6000);
+  if (data.book?.kind && !['book', 'journal', 'screenplay'].includes(data.book.kind)) {
+    toast('That project isn’t a book, a journal or a screenplay, so this version of My Book Editor can’t open it.', 'error', 6000);
     return;
   }
   mode = 'book';
+  B.fitWindow?.('book').catch(() => {});
+  // A journal: the interface leaves out what a journal doesn't use (see styles: data-kind).
+  document.documentElement.dataset.kind = isJournal(data.book) ? 'journal' : isScreenplay(data.book) ? 'screenplay' : 'book';
+  namesCache = null;
+  setScreenplayMode(false);
+  for (const el of app.search.bar.querySelectorAll('.sr-input')) { el.placeholder = isJournal(data.book) ? 'Search the journal' : isScreenplay(data.book) ? 'Search the script' : 'Search the book'; el.setAttribute('aria-label', el.placeholder); }
+  {
+    const J = isJournal(data.book), SP = isScreenplay(data.book);
+    els.chaptersBtn.querySelector('span').textContent = J ? 'Entries' : SP ? 'Scenes' : 'Chapters';
+    els.chaptersBtn.title = J ? 'Entries — go to any entry' : SP ? 'Scenes — go to any scene' : 'Chapters — go to any chapter or other part of the book';
+  }
   const book = data.book;
   // One chapter-heading setting replaces “show titles” and the “no number” style.
   if (book.chapterHeading === undefined) {
@@ -3604,7 +4089,7 @@ function loadBookData(data) {
   {
     // Default goals the first time a book is opened, counted from when it was started.
     const times = Object.values(app.fileTimes).map((t) => Date.parse(t?.created)).filter((t) => t > 0);
-    ensureGoalDefaults(book, times.length ? Math.min(...times) : Date.now());
+    if (!isJournal(book)) ensureGoalDefaults(book, times.length ? Math.min(...times) : Date.now()); // journals have no goals
   }
   app.dirtyNotes = new Set();
   app.removedNotes = [];
@@ -3636,13 +4121,16 @@ function loadBookData(data) {
   app.device.build();
   app.print.init();
   if (settings.editorFontSync) syncBookFont({ quiet: true });
-  if (!book.sentenceSpacing && settings.sentenceSpacing === 'two') book.sentenceSpacing = 'two';
+  delete book.sentenceSpacing; // (older books kept their own; it's one setting now)
   applyBookTypography();
   if (migratedCards) { app.markDirty(); setTimeout(() => toast(`Your research notes, scenes and snippets are index cards now (${migratedCards}) — open Research to see them`, 'info', 5000), 800); }
   drawThoughtsBtn();
   const first = book.sections.find((s) => s.type === 'chapter') || book.sections[0];
   selectSection(first.id);
-  setView('device');
+  // A journal's preview is its notebook; a book's starts on the e-book.
+  app.journal.reset(); // the notebook redraws for this book or journal
+  app.script.reset();
+  if (isJournal(book)) setView('journal'); else if (isScreenplay(book)) setView('script'); else setView('device');
   setSaveState('Saved', 'ok');
   if (app.dirtyFiles.size) app.markDirty();
   requestAnimationFrame(() => app.editor.focus());
@@ -3658,17 +4146,51 @@ async function doExport(kind) {
   await save();
   try {
     let out;
-    if (kind === 'pdf') {
+    if (kind === 'print') kind = 'preview'; // printing goes through the preview, which keeps each page's orientation
+    if (isScreenplay(app.book)) { out = await exportScript(kind); if (!out) return; toast(`Exported ${out.split(/[\\/]/).pop()}`, 'ok', 4000); return; }
+    if (isJournal(app.book) && (kind === 'pdf' || kind === 'preview')) {
+      // A journal's pages: its title, then every entry, in the notebook's typeface, on Letter or A4.
+      const { html, paper } = app.journal.exportHtml();
+      if (kind === 'preview') { toast('Preparing the preview…'); await B.previewPdf({ html, widthIn: paper.w, heightIn: paper.h, title: app.book.title }); return; }
+      toast('Rendering PDF…');
+      out = await B.exportPdf({ html, widthIn: paper.w, heightIn: paper.h, title: app.book.title });
+    } else if (kind === 'pdf' || kind === 'preview') {
       const prev = app.view;
       if (prev !== 'print') setView('print');
-      out = await app.print.exportPdf();
+      out = await app.print.exportPdf({ preview: kind === 'preview' });
       if (prev !== 'print') setView(prev);
+      if (kind === 'preview') return;
     } else {
       toast(`Preparing ${({ epub: 'EPUB', docx: 'Word document', md: 'Markdown', rtf: 'RTF', mobi: 'MOBI', txt: 'plain text' })[kind]}…`);
-      out = await ({ epub: B.exportEpub, docx: B.exportDocx, md: B.exportMarkdown, rtf: B.exportRtf, mobi: B.exportMobi, txt: B.exportText })[kind]({ book: plainBook(), contents: { ...app.contents } });
+      let book = plainBook();
+      // A journal in Word: Letter or A4 pages, each entry on a new page, no blank pages for right-hand starts.
+      if (isJournal(app.book)) book = { ...book, print: { ...book.print, trim: journalPaper(app.book).name === 'Letter' ? '8.5x11' : 'a4', startRecto: false, romanFrontMatter: false } };
+      out = await ({ epub: B.exportEpub, docx: B.exportDocx, md: B.exportMarkdown, rtf: B.exportRtf, mobi: B.exportMobi, txt: B.exportText })[kind]({ book, contents: { ...app.contents } });
     }
     if (out) toast(`Exported ${out.split(/[\\/]/).pop()}`, 'ok', 4000);
   } catch (err) { toast(`Export failed: ${clean(err)}`, 'error', 7000); }
+}
+
+/** A screenplay's exports: PDF (and print) as laid out in the preview; Final Draft, Fountain, Word, text. */
+async function exportScript(kind) {
+  const book = app.book;
+  const sp = book.screenplay || {};
+  const meta = { title: book.title || '', author: book.author || '', credit: sp.credit || 'Written by', contact: sp.contact || '', draftDate: sp.draftDate || '', basedOn: sp.basedOn || '' };
+  const elements = scriptElements(book, app.contents);
+  if (kind === 'pdf' || kind === 'preview') {
+    const { html, paper } = app.script.exportHtml();
+    if (kind === 'preview') { toast('Preparing the preview…'); await B.previewPdf({ html, widthIn: paper.w, heightIn: paper.h, title: book.title }); return null; }
+    toast('Rendering PDF…');
+    return B.exportPdf({ html, widthIn: paper.w, heightIn: paper.h, title: book.title });
+  }
+  if (kind === 'fdx') return B.exportScriptFile({ ext: 'fdx', label: 'Final Draft', title: book.title, text: toFdx(elements, meta) });
+  if (kind === 'fountain') {
+    const tp = { title: meta.title, credit: meta.credit, author: meta.author, source: meta.basedOn, 'draft date': meta.draftDate, contact: meta.contact };
+    return B.exportScriptFile({ ext: 'fountain', label: 'Fountain', title: book.title, text: toFountain(elements, { title: tp, standard: true }) });
+  }
+  if (kind === 'txt') return B.exportScriptFile({ ext: 'txt', label: 'Plain Text', title: book.title, text: toPlainText(elements, meta) });
+  if (kind === 'docx') { toast('Preparing Word document…'); return B.exportScriptDocx({ elements: elements.map(({ t, text, dual }) => ({ t, text, dual: !!dual })), meta }); }
+  return null;
 }
 
 function openBibliography() {
@@ -3697,31 +4219,33 @@ B.onMenu(async (cmd) => {
     case 'split-scene': return app.book && splitAtCursor();
     case 'export-epub': return doExport('epub');
     case 'export-pdf': return doExport('pdf');
+    case 'export-print': return isJournal(app.book) || isScreenplay(app.book) ? doExport('print') : doExport('pdf');
+    case 'export-preview': return doExport('preview');
     case 'export-docx': return doExport('docx');
     case 'export-md': return doExport('md');
     case 'export-rtf': return doExport('rtf');
     case 'export-txt': return doExport('txt');
     case 'export-mobi': return doExport('mobi');
     case 'reveal': return app.book && B.revealBook();
-    case 'view-device': if (app.book) { togglePreview(true); setView('device'); } return undefined;
-    case 'view-print': if (app.book) { togglePreview(true); setView('print'); } return undefined;
-    case 'view-stats': return app.book && app.openInsights();
-    case 'audit-book': return app.book && app.openAudit();
+    case 'view-device': if (app.book) { togglePreview(true); setView(isJournal(app.book) ? 'journal' : isScreenplay(app.book) ? 'script' : 'device'); } return undefined;
+    case 'view-print': if (app.book && isScreenplay(app.book)) { togglePreview(true); setView('script'); } else if (app.book) { togglePreview(true); setView(isJournal(app.book) ? 'journal' : 'print'); } return undefined;
+    case 'view-stats': return app.book && !isJournal(app.book) && app.openInsights();
+    case 'audit-book': return app.book && !isJournal(app.book) && app.openAudit();
     case 'zoom-in': return zoom(1);
     case 'zoom-out': return zoom(-1);
     case 'zoom-reset': return zoom(0);
     case 'toggle-sidebar': return app.book && toggleSidebar();
     case 'toggle-preview': return app.book && toggleFocus();
-    case 'open-characters': return app.book && openCast();
-    case 'open-plot': return app.book && openPlotBoard();
+    case 'open-characters': return app.book && !isJournal(app.book) && openCast();
+    case 'open-plot': return app.book && !isJournal(app.book) && openPlotBoard();
     case 'spell-check': checkSpellingNow('both'); return;
-    case 'open-plot-board': return app.book && openPlotBoard('board');
-    case 'open-timeline': return app.book && openPlotBoard('timeline');
-    case 'open-history': return app.book && openGoals(app, app.goals, sheet);
+    case 'open-plot-board': return app.book && !isJournal(app.book) && openPlotBoard('board');
+    case 'open-timeline': return app.book && !isJournal(app.book) && openPlotBoard('timeline');
+    case 'open-history': return app.book && !isJournal(app.book) && openGoals(app, app.goals, sheet);
     case 'content-search': return app.book && focusSearch();
     case 'find-replace': if (app.book) { focusSearch(); app.search.replace(); } return undefined;
     case 'toggle-comments': return app.book && setCommentsHidden(!commentsHidden_());
-    case 'toggle-review': return app.book && !currentResearch() && app.review?.toggle();
+    case 'toggle-review': return app.book && !isJournal(app.book) && !currentResearch() && app.review?.toggle();
     case 'focus-mode': return app.book && toggleWritingFocus();
     case 'open-settings': return openSettings(sheet);
     case 'backup-book': return app.backupBook();
@@ -3755,4 +4279,18 @@ buildShell();
 installTooltips();
 document.addEventListener('keydown', (e) => { if (e.key === 'F1') { e.preventDefault(); openHelp(app); } });
 arrowKeysStepSelects();
-loadSettings().finally(() => showLibrary());
+loadSettings().finally(() => {
+  // One space after a sentence is the default; an older Two Spaces left over from before goes back to it once.
+  try {
+    if (!localStorage.getItem('mybookeditor.spacingOne')) {
+      localStorage.setItem('mybookeditor.spacingOne', '1');
+      if (settings.sentenceSpacing === 'two') updateSettings({ sentenceSpacing: 'one' });
+    }
+    // Daylight is the default appearance: a System left over from before becomes Daylight, once.
+    if (!localStorage.getItem('mybookeditor.daylight')) {
+      localStorage.setItem('mybookeditor.daylight', '1');
+      if (!settings.theme || settings.theme === 'system') setTheme('light');
+    }
+  } catch { /* storage unavailable */ }
+  showLibrary();
+});

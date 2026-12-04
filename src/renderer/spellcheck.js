@@ -97,6 +97,8 @@ function collect(doc) {
   doc.descendants((node, start) => {
     if (!node.isTextblock) return true;
     if (node.type.spec.code) return false; // never check code blocks
+    // A screenplay's headings, names, transitions and shots: capitals and stock words, not prose to check.
+    if (['scene', 'character', 'transition', 'shot', 'act', 'endact', 'pagebreak'].includes(node.attrs?.el)) return false;
     if (text) { text += '\n\n'; pos.push(-1, -1); }
     node.forEach((child, off) => {
       const p = start + 1 + off;
@@ -130,6 +132,10 @@ export function harperPlugin(opts) {
     const my = ++version;
     const doc = view.state.doc;
     const { text, pos } = collect(doc);
+    let script = false;
+    doc.descendants((n) => { if (n.attrs?.el) script = true; return !script; });
+    const capsWords = new Set(script ? opts.names?.() || [] : []);
+    if (script) for (const m of text.matchAll(/\b\p{Lu}[\p{Lu}'’.-]*\p{Lu}\b/gu)) for (const w of m[0].split(/['’.-]/)) if (w.length > 1) capsWords.add(w.toLowerCase());
     if (!text.trim()) { done(DecorationSet.empty, []); return; }
     opts.onBusy?.(true);
     let lints;
@@ -152,6 +158,10 @@ export function harperPlugin(opts) {
       if (!kinds.has(cls)) continue;
       if (ignored.has(`${problem}|${message}`)) continue;
       if (cls === 'spell' && words.some((w) => w.toLowerCase() === problem.toLowerCase())) continue;
+      // In a screenplay a word in capitals is a name, a place or a sound (TUESDAY, KA-CHUNK), not a misspelling.
+      if (cls === 'spell' && script && /\p{Lu}{2}/u.test(problem) && !/\p{Ll}/u.test(problem)) continue;
+      // …and a name written in capitals somewhere in the script is a name everywhere ("Gladys Pemberton").
+      if (cls === 'spell' && script && problem.split(/['’.\s-]/).filter((w) => w.length > 1).every((w) => capsWords.has(w.toLowerCase()))) continue;
       // Spaces between words and sentences follow the writer's choice (below), not Harper's default.
       if (/^\s+$/.test(problem)) continue;
       // Map back to document positions (both ends must land in text).

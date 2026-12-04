@@ -429,12 +429,27 @@ body.dropping .drop-hint { display: flex; }
 
 /* Generated (typographic) cover */
 .gen-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7cqw; padding: 12cqw 10cqw; text-align: center; }
-.gc-title { font-size: 12cqw; line-height: 1.12; font-weight: 500; letter-spacing: .01em; text-wrap: balance; overflow-wrap: anywhere; }
+.gc-title { font-size: calc(12cqw * var(--gc-fit, 1)); line-height: 1.12; font-weight: 500; letter-spacing: .01em; text-wrap: balance; overflow-wrap: break-word; }
 .gc-sub { font-size: 6.2cqw; font-style: italic; line-height: 1.25; opacity: .9; margin-top: 1cqw; text-wrap: balance; overflow-wrap: anywhere; }
 .gc-author { font-size: 6.5cqw; letter-spacing: .16em; text-transform: uppercase; opacity: .85; position: absolute; bottom: 11cqw; left: 8cqw; right: 8cqw; }
 .gc-rule { width: 22cqw; height: 1px; background: currentColor; opacity: .5; }
+/* Journal: grained leather, a paper label, an elastic band and a ribbon marker. */
+.gc-journal { background:
+    radial-gradient(circle at 30% 20%, rgba(255,255,255,.07), transparent 55%),
+    repeating-radial-gradient(circle at 40% 60%, rgba(0,0,0,.05) 0 1px, transparent 1px 3px),
+    linear-gradient(160deg, var(--gc-bg), color-mix(in srgb, var(--gc-bg) 62%, black)); justify-content: flex-start; padding-top: 24cqw; }
+.gc-journal::before { content: ''; position: absolute; inset: 4cqw; border: .6cqw dashed color-mix(in srgb, var(--gc-fg) 30%, transparent); border-radius: 2cqw; pointer-events: none; }
+.gc-journal .gc-label { position: relative; z-index: 1; width: 66cqw; padding: 7cqw 6cqw; background: color-mix(in srgb, var(--gc-fg) 94%, white); color: color-mix(in srgb, var(--gc-bg) 80%, black); border-radius: 1.2cqw; box-shadow: 0 .8cqw 2.4cqw rgba(0,0,0,.35), inset 0 0 0 .5cqw color-mix(in srgb, var(--gc-bg) 25%, transparent); margin-right: 8cqw; }
+.gc-journal .gc-title { font-size: calc(10.5cqw * var(--gc-fit, 1)); }
+.gc-journal .gc-sub { font-size: 5.6cqw; margin-top: 2cqw; }
+.gc-journal .gc-author { right: 22cqw; }
+.gc-band { position: absolute; top: 0; bottom: 0; right: 11cqw; width: 4.4cqw; background: linear-gradient(90deg, rgba(0,0,0,.55), color-mix(in srgb, var(--gc-bg) 40%, black) 40%, rgba(0,0,0,.6)); box-shadow: -.6cqw 0 1.2cqw rgba(0,0,0,.35); z-index: 2; }
+.gc-ribbon { position: absolute; bottom: -2cqw; left: 26cqw; width: 4cqw; height: 12cqw; background: color-mix(in srgb, var(--gc-fg) 70%, #8a1c1c); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); opacity: .9; }
 
 /* New book sheet */
+.nb-form.nb-journal .book-only { display: none; }
+.nb-kind .segmented { width: 100%; }
+.nb-kind-hint { margin: -4px 0 4px; }
 .dlg.nb { width: min(680px, 100%); display: grid; grid-template-columns: 220px 1fr; padding: 0; overflow: hidden; }
 .nb-side { display: flex; align-items: center; justify-content: center; padding: 32px 28px; background: var(--surface-2); border-right: 1px solid var(--sep); }
 .nb-preview { position: relative; width: 164px; aspect-ratio: 2/3; border-radius: 3px 6px 6px 3px; overflow: hidden; container-type: inline-size; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .15), 0 18px 32px -14px rgba(0, 0, 0, .55); }
@@ -2896,3 +2911,346 @@ html[data-skin]:not([data-skin="classic"]):not([data-skin="contrast"]):not([data
 .ql-editor .pm-check:hover { border-color: var(--accent); }
 .ql-editor .pm-check.on { background: var(--accent); border-color: var(--accent); }
 .ql-editor .pm-check.on::after { content: ''; position: absolute; left: 30%; top: 8%; width: 28%; height: 55%; border: solid #fff; border-width: 0 .14em .14em 0; transform: rotate(45deg); }
+
+/* A journal or diary (data-kind="journal" on the page): the tools for planning, tracking and
+   publishing a book are left out: goals, insights, the audit, research, characters, proofreading,
+   thoughts and the stopwatch. Writing, sub-entries (a book's scenes), spelling, comments and export stay. */
+html[data-kind="journal"] :is(.sb-goals, .sb-insights, .sb-research, .sb-audit,
+  .tool-chars, .review-btn, .tool-thoughts,
+  .bb-today-g, .pm-group, .stopwatch, .bb-session, .goal-meter) { display: none !important; }
+html[data-kind="journal"] .bb-here { cursor: default; }
+html[data-kind="journal"] .sec-title.dup-title { text-decoration: underline wavy color-mix(in srgb, var(--warn, #c77700) 80%, transparent); text-underline-offset: .18em; }
+.dup-note { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin: 2px 0 4px; font-size: 12.5px; color: var(--text-2); }
+.dup-note svg { color: var(--warn, #c77700); flex: none; }
+
+/* ---- Journal preview: a spiral notebook of loose-leaf inserts (preview-journal.js). The paper stays
+   white in night mode, like the book previews; the lines and coils are gray. */
+.journal-host { overflow: hidden; }
+.jn-desk { flex: 1; min-height: 0; overflow: auto; padding: 22px 26px 60px 44px; background: var(--surface-2); scroll-behavior: auto; }
+.jn-sheet { position: relative; max-width: 720px; margin: 0 auto 26px; background: var(--nb-paper, #fffefb); color: var(--nb-ink, #1a1a1a); border-radius: 3px 6px 6px 3px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 10px 24px -12px rgba(0,0,0,.35); cursor: default; }
+.jn-sheet:not(.jn-title) { cursor: pointer; }
+.jn-sheet.current { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 24px -12px rgba(0,0,0,.35); cursor: default; }
+.jn-rings { position: absolute; top: 10px; bottom: 10px; left: -30px; width: 64px; pointer-events: none; }
+.jn-sheet.bind-spiral .jn-rings {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Ccircle cx='47' cy='16' r='5.2' fill='%23d4d0c8' stroke='%23a39e94' stroke-width='1'/%3E%3Cpath d='M47 17.5 C 37 2, 13 1, 5 13' fill='none' stroke='%23555' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M46 15.5 C 37 3.5, 14 3, 7 12' fill='none' stroke='%23c4c4c4' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") repeat-y 0 0 / 64px 32px; }
+.jn-page { min-height: 220px; padding: 38px 44px 46px 62px; border-left: 1.5px solid var(--nb-margin, rgba(120,120,120,.28)); margin-left: 34px; }
+.jn-sheet:is(.paper-ruled, .paper-graph) .jn-page { padding-top: calc(var(--jn-line) * 1.5); padding-bottom: calc(var(--jn-line) * 1.5); background-position: 0 calc(var(--jn-line) * 1.5); }
+.jn-sheet.paper-ruled .jn-page { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--jn-line) - 1px), var(--nb-line) calc(var(--jn-line) - 1px), var(--nb-line) var(--jn-line)); }
+/* Graph paper: squares one line tall, so the writing sits on its lines too. */
+.jn-sheet.paper-graph .jn-page { background-image:
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--jn-line) - 1px), var(--nb-line) calc(var(--jn-line) - 1px), var(--nb-line) var(--jn-line)),
+    repeating-linear-gradient(to right, transparent 0, transparent calc(var(--jn-line) - 1px), color-mix(in srgb, var(--nb-line) 75%, transparent) calc(var(--jn-line) - 1px), color-mix(in srgb, var(--nb-line) 75%, transparent) var(--jn-line));
+  background-position: 0 calc(var(--jn-line) * 1.5), 0 0; }
+/* On ruled and graph paper every line of text sits on a line: titles, headings and the space between
+   paragraphs are whole lines, so the writing never drifts off the rules. */
+.jn-sheet:is(.paper-ruled, .paper-graph, .paper-eng) .jn-page .bk .bk-head { margin: 0 0 var(--jn-line); padding: 0; border: 0; }
+.jn-sheet:is(.paper-ruled, .paper-graph, .paper-eng) .jn-page .bk :is(.bk-num, .bk-title, .bk-subtitle, .bk-orn) { margin: 0; line-height: var(--jn-line); }
+.jn-sheet:is(.paper-ruled, .paper-graph, .paper-eng) .jn-page .bk .bk-body > * { margin-top: 0; margin-bottom: var(--jn-line); }
+.jn-sheet:is(.paper-ruled, .paper-graph, .paper-eng) .jn-page .bk .bk-body :is(p, li, h2, h3, h4, h5, h6, blockquote p) { line-height: var(--jn-line); margin-top: 0; }
+.jn-sheet:is(.paper-ruled, .paper-graph, .paper-eng) .jn-page .bk .bk-body p { margin-bottom: var(--jn-line); text-indent: 0; }
+.jn-sheet:is(.paper-ruled, .paper-graph, .paper-eng) .jn-page .bk .bk-body :is(li p, blockquote p) { margin-bottom: 0; }
+.jn-sheet:is(.paper-ruled, .paper-graph, .paper-eng) .jn-page .bk .bk-body :is(h2, h3, h4) { font-size: 1.12em; }
+/* Portrait and landscape: each insert has the shape of its page (it grows if the entry is longer). */
+/* (The desk is a size container, so a page is at least its paper's height for its width, and grows when the writing is longer.) */
+.jn-desk { container-type: inline-size; }
+.jn-sheet:not(.jn-title) { max-width: 660px; min-height: calc(min(660px, 100cqw) * 11 / 8.5); }
+.jn-sheet.land { max-width: 940px; min-height: calc(min(940px, 100cqw) * 8.5 / 11); }
+.jn-title .jn-page { min-height: 340px; display: flex; align-items: center; justify-content: center; background: none !important; }
+.jn-cover-text { text-align: center; font-family: 'Cormorant Garamond', 'EB Garamond', serif; color: var(--nb-ink, #1a1a1a); }
+.jn-cover-text .jn-t { font-size: 40px; line-height: 1.15; }
+.jn-cover-text .jn-s { font-size: 20px; font-style: italic; margin-top: 8px; opacity: .8; }
+.jn-cover-text .jn-a { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; margin-top: 34px; opacity: .7; }
+.jn-page .bk a { color: inherit; }
+.jn-empty { max-width: 720px; margin: 30px auto; color: var(--text-3); text-align: center; }
+.jn-row .jn-font { max-width: 190px; }
+.sub-entry-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.jn-sheet:not(.jn-title) { display: flex; flex-direction: column; }
+.jn-sheet:not(.jn-title) .jn-page { flex: 1; }
+/* The paper chooser (New Entry, and the Paper button beside an entry's title). */
+.jp-body { display: grid; gap: 16px; min-width: 340px; }
+.jp-head { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+.jp-row { display: flex; gap: 10px; }
+.jp-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 12px 8px; border: 1.5px solid var(--sep); border-radius: 10px; background: var(--surface); cursor: pointer; font: inherit; color: var(--text); min-width: 86px; }
+.jp-tile:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--sep)); }
+.jp-tile.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.jp-name { font-size: 12.5px; }
+.jp-swatch { display: block; width: 40px; height: 52px; border-radius: 2px; background-color: #fffefb; box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 2px 5px -2px rgba(0,0,0,.3); }
+.jp-swatch.jp-ruled { background-image: repeating-linear-gradient(to bottom, transparent 0 5px, rgba(90,90,90,.45) 5px 6px); background-position: 0 4px; }
+.jp-swatch.jp-graph { background-image: repeating-linear-gradient(to bottom, transparent 0 5px, rgba(90,90,90,.35) 5px 6px), repeating-linear-gradient(to right, transparent 0 5px, rgba(90,90,90,.35) 5px 6px); }
+.jp-swatch.jp-portrait { width: 34px; height: 44px; margin: 4px 0; }
+.jp-swatch.jp-landscape { width: 52px; height: 40px; margin: 6px 0; }
+
+/* Bindings. Three-ring: punched holes with metal rings at the top, middle and bottom of each insert.
+   No binding: loose pages, no margin rule. */
+.jn-ring { display: none; }
+.jn-sheet.bind-rings .jn-ring { display: block; position: absolute; left: 4px; width: 46px; height: 30px; margin-top: -15px; border-radius: 16px;
+  border: 4.5px solid #a7a9ad; border-left-color: #7d8085; border-bottom-color: #8e9095; box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 1px 2px 3px rgba(0,0,0,.3); }
+.jn-sheet.bind-rings .jn-ring::after { content: ''; position: absolute; right: 4px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
+.jn-sheet.bind-rings .jn-ring:nth-child(1) { top: 12%; }
+.jn-sheet.bind-rings .jn-ring:nth-child(2) { top: 50%; }
+.jn-sheet.bind-rings .jn-ring:nth-child(3) { top: 88%; }
+.jn-sheet.bind-none .jn-rings { display: none; }
+.jn-sheet.bind-none .jn-page { margin-left: 0; border-left: 0; padding-left: 52px; }
+.jn-page .bk { color: inherit; }
+/* The Look menu above the notebook: binding, colors (and a book's paper). */
+.jn-look-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border: 1px solid var(--sep); border-radius: 7px; background: var(--surface); font: inherit; font-size: 12.5px; color: var(--text); cursor: pointer; white-space: nowrap; }
+.jn-look { display: grid; gap: 6px; padding: 4px 2px; }
+.jn-look-head { font-size: 11.5px; font-weight: 600; color: var(--text-2); margin-top: 4px; }
+.jn-look-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.jn-look-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 92px; padding: 7px 4px 6px; border: 1.5px solid var(--sep); border-radius: 9px; background: var(--surface); font: inherit; font-size: 11.5px; color: var(--text); cursor: pointer; }
+.jn-look-opt.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.jn-theme-sw { width: 46px; height: 32px; border-radius: 3px; background: var(--sw-paper) repeating-linear-gradient(to bottom, transparent 0 5px, var(--sw-line) 5px 6px); box-shadow: inset 4px 0 0 -2.5px var(--sw-margin), 0 0 0 1px rgba(0,0,0,.18); }
+.jn-sw-system { background: linear-gradient(135deg, #fffefb 50%, #1d1f24 50%); }
+.jn-bind-sw { width: 46px; height: 32px; border-radius: 3px; background: #fffefb; box-shadow: 0 0 0 1px rgba(0,0,0,.18); position: relative; }
+.jn-bind-spiral { background: #fffefb repeating-linear-gradient(to bottom, transparent 0 4px, #666 4px 6px) no-repeat 3px 0 / 5px 100%; }
+.jn-bind-rings::before { content: ''; position: absolute; left: 3px; top: 4px; bottom: 4px; width: 5px; background: radial-gradient(circle, #888 1.6px, transparent 2px) 0 0 / 5px 12px repeat-y; }
+.jn-mini { width: 30px; height: 38px; }
+.jn-look-note { margin: 4px 0 0; font-size: 11.5px; }
+.sec-kind-row .sec-kind-tools { margin-left: auto; display: inline-flex; gap: 6px; }
+.sec-kind-row .sec-kind-tools .btn.small { height: 24px; font-size: 12px; }
+/* The theme's accent: titles, headings and the rule under the title. */
+.jn-page .bk .bk-head { color: var(--nb-accent, inherit); }
+.jn-page .bk :is(.bk-title, .bk-body h2, .bk-body h3, .bk-body h4) { color: var(--nb-accent, inherit); }
+.jn-cover-text .jn-t { color: var(--nb-accent, inherit); }
+/* The preview's options for the Journal view (books and journals alike): their own row, compact. */
+.pv-row2 { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 12px 2px; flex-wrap: wrap; }
+.pv-row2[hidden] { display: none; }
+.pv-row2 .size-ctl { height: 24px; padding: 0 6px; }
+.pv-row2 .pv-size { width: 56px; }
+.pv-row2 .jn-look-btn { height: 24px; padding: 0 7px; gap: 4px; font-size: 12px; max-width: 190px; }
+.pv-row2 .jn-look-btn > span { overflow: hidden; text-overflow: ellipsis; }
+.pv-row2 .jn-font { height: 24px; max-width: 140px; font-size: 12px; padding-top: 0; padding-bottom: 0; }
+/* Engineering paper: a fine grid of real squares (4, 5 or 10 to the inch, set by preview-journal.js)
+   and a heavier line every inch, in the color theme's paper and line colors. The writing sits on
+   whole squares. */
+.jn-sheet.paper-eng .jn-page { padding-top: calc(var(--jn-line) * 2); padding-bottom: calc(var(--jn-line) * 2); background-position: 0 0;
+  background-image:
+    linear-gradient(to bottom, transparent calc(100% - 1.4px), var(--nb-line) calc(100% - 1.4px)),
+    linear-gradient(to right, transparent calc(100% - 1.4px), var(--nb-line) calc(100% - 1.4px)),
+    linear-gradient(to bottom, transparent calc(100% - 1px), color-mix(in srgb, var(--nb-line) 50%, transparent) calc(100% - 1px)),
+    linear-gradient(to right, transparent calc(100% - 1px), color-mix(in srgb, var(--nb-line) 50%, transparent) calc(100% - 1px));
+  background-size: var(--jn-major) var(--jn-major), var(--jn-major) var(--jn-major), var(--jn-sq) var(--jn-sq), var(--jn-sq) var(--jn-sq); }
+/* Portrait / landscape buttons in the options row. */
+.jn-orient-ctl { display: inline-flex; gap: 2px; padding: 2px; border-radius: 6px; background: var(--fill); }
+.jn-orient { width: 26px; height: 20px; border: 0; border-radius: 4px; background: none; display: grid; place-items: center; cursor: pointer; }
+.jn-orient.on { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.jn-orient span { display: block; border: 1.5px solid var(--text-2); border-radius: 1.5px; }
+.jn-orient-portrait span { width: 9px; height: 12px; }
+.jn-orient-landscape span { width: 13px; height: 9px; }
+.jn-orient.on span { border-color: var(--accent); }
+/* Thumbnails for engineering paper (the paper chooser and the Look menu). */
+.jp-swatch:is(.jp-eng4, .jp-eng5, .jp-eng10) { background-color: #eef5e6; background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgba(45,120,60,.6) calc(100% - 1px)), linear-gradient(to right, transparent calc(100% - 1px), rgba(45,120,60,.6) calc(100% - 1px)), linear-gradient(to bottom, transparent calc(100% - 1px), rgba(70,150,85,.3) calc(100% - 1px)), linear-gradient(to right, transparent calc(100% - 1px), rgba(70,150,85,.3) calc(100% - 1px)); }
+.jp-swatch.jp-eng4 { background-size: 16px 16px, 16px 16px, 4px 4px, 4px 4px; }
+.jp-swatch.jp-eng5 { background-size: 15px 15px, 15px 15px, 3px 3px, 3px 3px; }
+.jp-swatch.jp-eng10 { background-size: 20px 20px, 20px 20px, 2px 2px, 2px 2px; }
+.jp-row { flex-wrap: wrap; }
+.jp-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.jn-look-top { display: flex; align-items: center; justify-content: space-between; margin: -2px 0 2px; }
+.jn-look-top b { font-size: 13px; }
+.jn-look-close { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--fill); color: var(--text-2); display: grid; place-items: center; cursor: pointer; }
+.jn-look-close:hover { background: var(--fill-strong, var(--sep)); color: var(--text); }
+.jn-size-lbl { min-width: 34px; font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* Library: smaller cards, as many whole ones per row as the window holds (none cut off), titles in
+   full; Open sits beside the heading. */
+.lib-grid { grid-template-columns: repeat(auto-fill, 92px); justify-content: start; gap: 20px 18px; }
+.lib-book, .lib-new { gap: 7px; }
+.lib-head { padding: 0 28px 12px; justify-content: flex-start; }
+.lib-brand { padding: 4px 28px 12px; gap: 12px; }
+.lib-title .lib-tools { margin-left: 0; margin-bottom: 0; align-self: flex-end; }
+.lib-head h1 { font-size: 22px; }
+.lib-scroll { padding: 6px 28px 24px; }
+.lib-meta b { font-size: 12px !important; }
+.lib-meta span { font-size: 11px; }
+.lib-meta small { font-size: 10px; }
+.lib-meta b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; font-size: 13px; }
+.lib-meta span { white-space: normal; overflow-wrap: anywhere; }
+.lib-title { display: flex; align-items: flex-end; gap: 18px; }
+.lib-title .btn { margin-bottom: 2px; }
+/* New Book: Book or Journal, as two large cards. */
+.nb-kind-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.nb-kind-card { display: flex; align-items: center; gap: 10px; padding: 12px 12px; border: 2px solid var(--sep); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s; }
+.nb-kind-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--sep)); }
+.nb-kind-card.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
+.nb-kind-ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--fill); color: var(--text-2); }
+.nb-kind-card.on .nb-kind-ic { background: var(--accent); color: #fff; }
+.nb-kind-txt { display: grid; gap: 2px; min-width: 0; }
+.nb-kind-txt b { font-size: 14.5px; }
+.nb-kind-txt small { font-size: 12px; color: var(--text-2); line-height: 1.3; }
+/* The generated back cover: the front's color and material. */
+.gc-back.gc-journal { justify-content: flex-end; padding-bottom: 16cqw; }
+.gc-back-mark { font-size: 5.5cqw; letter-spacing: .14em; text-transform: uppercase; opacity: .45; margin-right: 18cqw; }
+.gc-back.gc-journal .gc-ribbon { left: auto; right: 26cqw; }
+.gc-book-back { justify-content: center; }
+.gc-blurb { font-size: 5.6cqw; line-height: 1.45; text-align: center; padding: 0 4cqw; display: -webkit-box; -webkit-line-clamp: 12; -webkit-box-orient: vertical; overflow: hidden; }
+.gen-host { position: absolute; inset: 0; container-type: inline-size; overflow: hidden; }
+.scr.eink .gen-host { filter: grayscale(1); }
+/* Ruled paper as it comes: blue lines from edge to edge below a blank top band, and the red margin line
+   1¼ inches in from the left (--jn-inch is set per page), with the writing just right of it. */
+.jn-sheet.paper-ruled .jn-page, .jn-sheet.bind-none.paper-ruled .jn-page {
+  margin-left: 0; border-left: 0;
+  padding-left: calc(var(--jn-inch, 76px) * 1.25 + 16px);
+  padding-top: calc(var(--jn-inch, 76px) * 0.9);
+  background-image:
+    linear-gradient(var(--nb-margin), var(--nb-margin)),
+    linear-gradient(var(--nb-paper, #fff), var(--nb-paper, #fff)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--jn-line) - 1px), var(--nb-line) calc(var(--jn-line) - 1px), var(--nb-line) var(--jn-line));
+  background-size: 1.5px 100%, 100% calc(var(--jn-inch, 76px) * 0.9), auto;
+  background-position: calc(var(--jn-inch, 76px) * 1.25) 0, 0 0, 0 calc(var(--jn-inch, 76px) * 0.9);
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+/* The Template menu: a small page in the chosen paper, colors and binding. */
+.popover .jn-look { width: 316px; }
+.popover .jn-look .jn-look-opt { width: 96px; }
+.jn-example-wrap { height: 170px; overflow: hidden; border-radius: 8px; background: var(--surface-2); margin: 2px 0 4px; position: relative; }
+.jn-example-desk { position: absolute; left: 0; top: 0; padding: 16px 0 0 40px; overflow: visible; background: none; transform: scale(.5); transform-origin: 0 0; width: 680px; container-type: normal; }
+.jn-example-desk .jn-sheet.jn-example { margin: 0; min-height: 776px; max-width: none; cursor: default; }
+.jn-example-desk .jn-sheet.jn-example.land { min-height: 464px; }
+.jn-example .jn-page .bk { font-size: 24px; line-height: 30px; }
+.jn-example .jn-page { min-height: 0; }
+/* A journal in the editor: the entry's title is the largest text; a sub-entry's title is smaller. */
+html[data-kind="journal"] .sec-title { font-size: calc(30px * var(--editor-zoom)); font-weight: 700; }
+html[data-kind="journal"] .sec-title.sub { font-size: calc(21px * var(--editor-zoom)); font-weight: 600; }
+/* A journal's preview options sit on the one row at the top (there's no view switch). */
+.pv-switch .jn-row { gap: 6px; }
+.pv-switch .size-ctl:has(.jn-size-lbl) { height: 26px; padding: 0 6px; }
+.pv-switch .size-ctl:has(.jn-size-lbl) .pv-size { width: 56px; }
+.pv-switch .jn-look-btn { height: 26px; padding: 0 7px; gap: 4px; font-size: 12px; max-width: 170px; }
+.pv-switch .jn-look-btn > span { overflow: hidden; text-overflow: ellipsis; }
+.pv-switch .jn-font { height: 26px; max-width: 140px; font-size: 12px; padding-top: 0; padding-bottom: 0; }
+/* A label written in the text ({#name}): a small colored chip, never printed. */
+.pm-tlabel { --tl: #7a7f87; display: inline-block; padding: 0 .45em; margin: 0 .1em; border-radius: 999px; font: 600 .72em/1.6 var(--sans, system-ui); vertical-align: .12em; color: var(--tl); background: color-mix(in srgb, var(--tl) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tl) 45%, transparent); white-space: nowrap; cursor: default; user-select: all; }
+.ProseMirror-selectednode.pm-tlabel { outline: 2px solid var(--accent); }
+.jn-look-page { font-size: 12px; color: var(--text-2); margin: -4px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-look-all { justify-self: start; margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* Wear and tear on a Journal-view page (wear.js draws it): over the page, never in the way. */
+.jn-wear { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; border-radius: inherit; }
+.jn-wear .jw { position: absolute; display: block; overflow: visible; }
+.jn-wear :is(.jw-coffee, .jw-burn) { mix-blend-mode: multiply; }
+.theme-night .jn-wear :is(.jw-coffee, .jw-burn), .jn-sheet[style*="#1d1f24"] .jn-wear :is(.jw-coffee, .jw-burn) { mix-blend-mode: normal; opacity: .8; }
+/* The Template menu's wear toggles. */
+.jn-wear-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.jn-wear-opt { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 6px; border: 1.5px solid var(--sep); border-radius: 999px; background: var(--surface); font: inherit; font-size: 11.5px; color: var(--text); cursor: pointer; }
+.jn-wear-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.jn-wear-sw { width: 16px; height: 16px; border-radius: 50%; background: #f3efe6; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.jn-wear-sw.w-coffee { background: radial-gradient(circle, transparent 50%, rgba(122,74,30,.6) 56%, transparent 66%), #fbf8f2; }
+.jn-wear-sw.w-torn { background: linear-gradient(to bottom, #fbf8f2 55%, transparent 55%); clip-path: polygon(0 0,100% 0,100% 62%,80% 50%,60% 70%,40% 52%,20% 68%,0 55%); box-shadow: none; outline: 1px solid rgba(0,0,0,.15); }
+.jn-wear-sw.w-holes { background: radial-gradient(circle at 35% 40%, #777 0 2.2px, transparent 2.6px), radial-gradient(circle at 68% 66%, #777 0 1.8px, transparent 2.2px), #fbf8f2; }
+.jn-wear-sw.w-rip { background: linear-gradient(170deg, #fbf8f2 45%, #888 46% 50%, #fbf8f2 51%); }
+.jn-wear-sw.w-curl { border-radius: 3px; background: linear-gradient(to top left, transparent 0 32%, #c9c1b2 32%, #fbf8f2 60%); }
+/* Mermaid diagrams: the text on the left, the picture on the right. */
+.mm-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(280px, 2fr) 3fr; gap: 14px; }
+.mm-left { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.mm-src { flex: 1; min-height: 0; resize: none; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; font: 13px/1.5 'JetBrains Mono', ui-monospace, monospace; padding: 10px 12px; border: 1px solid var(--sep); border-radius: 8px; background: var(--surface); color: var(--text); tab-size: 4; }
+.mm-right { min-height: 0; overflow: auto; border: 1px solid var(--sep); border-radius: 8px; background: #fff; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.mm-view { display: flex; justify-content: center; }
+.mm-view svg { max-width: 100%; height: auto; }
+.mm-err { margin: 0; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--danger, #c0392b) 10%, transparent); color: var(--danger, #c0392b); font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
+/* Flowcharts: shapes on a dotted grid. */
+.fc-stage { position: relative; flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--sep); border-radius: 8px; background: #fff radial-gradient(circle, #d8d8dc 1px, transparent 1.2px) 0 0 / 20px 20px; }
+.fc-canvas { display: block; user-select: none; touch-action: none; }
+.fc-node { cursor: move; }
+.fc-edge { cursor: pointer; }
+.fc-resize { cursor: nwse-resize; }
+.fc-text { position: absolute; z-index: 2; min-height: 40px; padding: 4px 6px; font: 15px/1.25 Arial, Helvetica, sans-serif; text-align: center; border: 2px solid #2f6fde; border-radius: 6px; background: #fff; color: #1d1d1f; resize: none; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.fc-connect.on { background: var(--accent-soft); color: var(--accent-text, var(--accent)); border-color: var(--accent); }
+.fc-status { flex: 0 1 auto; }
+/* Library: every cover, book or journal, image or generated, exactly the same size; hovering doesn't lift one above the rest. */
+.lib-grid .lib-cover, .lib-grid .lib-new-cover { width: 92px; height: 138px; aspect-ratio: auto; flex: none; }
+.lib-grid .lib-cover > img, .lib-grid .lib-cover > .gen-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lib-book:hover .lib-cover, .lib-book:focus-visible .lib-cover { transform: none; }
+.jn-wear-sw.w-burn { background: radial-gradient(circle, #ececef 0 2px, #1a110b 2.6px 3.6px, rgba(92,48,16,.55) 4.5px, transparent 7.5px), #fbf8f2; }
+/* The Template menu's bar: undo, redo, Apply to All Pages, Cancel and Save. */
+.jn-look-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.jn-look-name .jn-look-page { margin: 0; }
+.jn-look-bar { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--sep); }
+.jn-look-bar .spacer { flex: 1; }
+.jn-look-bar .btn.small { height: 26px; padding: 0 10px; font-size: 12px; }
+.jn-look-ib { width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); display: grid; place-items: center; cursor: pointer; }
+.jn-look-ib:hover:not(:disabled) { background: var(--fill); color: var(--text); }
+.jn-look-ib:disabled { opacity: .35; cursor: default; }
+.jn-look-note { color: var(--text-3); margin: 2px 0 0; }
+.lib-meta .lib-logline { font-size: 11px; line-height: 1.3; color: var(--text-2); font-style: italic; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 1px 0 2px; }
+/* Flowcharts: a shape library on the left, the page in the middle, the selection's style on the right. */
+.fc-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 1fr 220px; gap: 12px; }
+.fc-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.fc-find { height: 28px; }
+.fc-lib { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 10px; align-content: start; }
+.fc-group h4, .fc-props h4 { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.fc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.fc-shape { height: 40px; border: 1px solid var(--sep); border-radius: 6px; background: var(--surface); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.fc-shape:hover { border-color: var(--accent); background: var(--accent-soft); }
+.fc-props { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 4px; }
+.fc-prow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); }
+.fc-prow input[type=color] { width: 44px; height: 24px; padding: 0; border: 1px solid var(--sep); border-radius: 5px; background: none; }
+.fc-prow input[type=number] { width: 64px; height: 24px; }
+.fc-prow select { max-width: 130px; height: 26px; font-size: 12px; }
+.fc-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+.fc-check { display: inline-flex; align-items: center; gap: 4px; }
+.fc-styles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.fc-style { height: 24px; border: 2px solid; border-radius: 5px; cursor: pointer; padding: 0; }
+.fc-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+.fc-btns .btn.small { height: 24px; padding: 0 8px; font-size: 11.5px; }
+.fc-sep { width: 1px; height: 20px; background: var(--sep); margin: 0 4px; }
+.fc-zoom { min-width: 40px; text-align: center; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fc-link { fill: #2f6fde; fill-opacity: .85; stroke: #fff; stroke-width: 1.5; cursor: crosshair; }
+.fc-link:hover { r: 8; }
+.fc-resize { fill: #2f6fde; stroke: #fff; stroke-width: 1; cursor: nwse-resize; }
+.fc-connect.on { background: var(--accent-soft); color: var(--accent-text, var(--accent)); }
+
+/* ---- Screenplays in the editor: industry layout in Courier, each element where it prints.
+   (10 characters to the inch: the indents are those of a Final Draft page.) */
+.sp-el-btn, .sp-find-btn { display: none !important; }
+html[data-kind="screenplay"] .sp-el-btn, html[data-kind="screenplay"] .sp-find-btn { display: inline-flex !important; }
+html[data-kind="screenplay"] .ql-header.ql-menu { display: none !important; }
+.sp-el-btn { align-items: center; gap: 4px; height: 26px; padding: 0 8px; white-space: nowrap; min-width: 140px !important; border: 1px solid var(--sep); border-radius: 6px; background: var(--surface); font: inherit; font-size: 12.5px; color: var(--text); min-width: 118px; justify-content: space-between; }
+html[data-kind="screenplay"] .book-editor { font-family: 'Courier Prime', 'Courier New', monospace; font-size: calc(15px * var(--editor-zoom, 1)); line-height: 1.25; max-width: 64ch; }
+html[data-kind="screenplay"] .book-editor p.sp, html[data-kind="screenplay"] .book-editor > p { margin: 0 0 1.25em; text-indent: 0; text-align: left; position: relative; }
+.book-editor p.sp-scene, .book-editor p.sp-shot, .book-editor p.sp-transition, .book-editor p.sp-character, .book-editor p.sp-act, .book-editor p.sp-endact { text-transform: uppercase; }
+.book-editor p.sp-scene { font-weight: 700; margin-top: 1.25em !important; }
+.book-editor p.sp-character { margin: 0 0 0 22ch !important; }
+.book-editor p.sp-character.sp-dual::after { content: ' ^ dual'; font-size: .7em; color: var(--accent); text-transform: none; }
+.book-editor p.sp-paren { margin: 0 0 0 16ch !important; max-width: 25ch; }
+.book-editor p.sp-paren::before { content: '('; } .book-editor p.sp-paren::after { content: ')'; }
+.book-editor p.sp-dialogue { margin: 0 0 1.25em 10ch !important; max-width: 35ch; }
+.book-editor p.sp-dialogue + p.sp-paren, .book-editor p.sp-dialogue:has(+ p.sp-paren), .book-editor p.sp-dialogue:has(+ p.sp-dialogue) { margin-bottom: 0 !important; }
+.book-editor p.sp-lyrics { margin: 0 0 1.25em 10ch !important; max-width: 35ch; font-style: italic; }
+.book-editor p.sp-transition { margin-left: 0 !important; text-align: right !important; }
+.book-editor p.sp-centered, .book-editor p.sp-act, .book-editor p.sp-endact { text-align: center !important; }
+.book-editor p.sp-act { text-decoration: underline; }
+.book-editor p.sp-section, .book-editor p.sp-synopsis, .book-editor p.sp-note { font-family: var(--sans, system-ui); font-size: .78em; color: var(--text-2); border-left: 3px solid var(--accent); padding-left: 8px; }
+.book-editor p.sp-section { font-weight: 700; color: var(--accent); }
+.book-editor p.sp-synopsis { font-style: italic; }
+.book-editor p.sp-note { background: color-mix(in srgb, #ffd43b 18%, transparent); border-color: #e0b100; }
+.book-editor p.sp-pagebreak { border-top: 1px dashed var(--sep-strong); color: transparent; height: 0; overflow: hidden; }
+/* Completion and the element finder. */
+.sp-complete { position: fixed; z-index: 400; min-width: 180px; max-width: 360px; padding: 4px; border-radius: 8px; background: var(--raised, #fff); box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 10px 28px -8px rgba(0,0,0,.35); font: 13px/1.3 'Courier Prime', 'Courier New', monospace; }
+.sp-opt { padding: 5px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+.sp-opt.on { background: var(--accent); color: #fff; }
+.sp-find-box { display: grid; gap: 6px; }
+.sp-find { width: 100%; height: 30px; }
+.sp-find-list { max-height: 340px; overflow: auto; display: grid; gap: 1px; }
+.sp-find-item { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.sp-find-item b { font-weight: 600; font-size: 13px; } .sp-find-item small { color: var(--text-3); font-size: 11.5px; text-align: right; }
+.sp-find-item.on { background: var(--accent-soft); }
+/* A screenplay's cover: a script — cream paper, Courier title, three brass brads down the left. */
+.gc-script { background: linear-gradient(170deg, #fbf8f1, #efe9dc); color: #1d1d1f; font-family: 'Courier Prime', 'Courier New', monospace; justify-content: center; gap: 4cqw; box-shadow: inset 6cqw 0 0 -3cqw color-mix(in srgb, var(--gc-bg) 85%, transparent); }
+.gc-script .gc-title { font-size: calc(9cqw * var(--gc-fit, 1)); text-transform: uppercase; text-decoration: underline; text-underline-offset: 1cqw; font-weight: 400; }
+.gc-script .gc-by { font-size: 5cqw; }
+.gc-script .gc-author { position: static; font-size: 5.5cqw; letter-spacing: 0; text-transform: none; opacity: 1; }
+.gc-brads { position: absolute; left: 4.5cqw; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-around; padding: 14cqw 0; }
+.gc-brads i { display: block; width: 5cqw; height: 5cqw; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f3e0a0, #b8902f 60%, #7a5d1a); box-shadow: 0 .4cqw .8cqw rgba(0,0,0,.35); }
+.nb-form.nb-script .not-script { display: none; }
+.nb-form:not(.nb-script) .script-only { display: none; }
+.nb-form .dlg-actions .spacer { flex: 1; }
+html[data-kind="screenplay"] .sec-head .title-row { display: none; }
+
+html[data-kind="screenplay"] .book-editor { margin-left: auto; margin-right: auto; }
+.gc-script.gc-back { box-shadow: inset -6cqw 0 0 -3cqw color-mix(in srgb, var(--gc-bg) 85%, transparent); padding: 0 16cqw 0 10cqw; }
+.gc-script.gc-back .gc-brads { left: auto; right: 4.5cqw; }
+.gc-script.gc-back .gc-brads i { background: radial-gradient(circle, #8a6a22 0 30%, #c9a245 32% 60%, #7a5d1a); }
+.gc-script.gc-back .gc-blurb { font-size: 4.4cqw; line-height: 1.45; text-align: left; font-family: inherit; font-style: normal; }
+.gc-script.gc-back .gc-back-mark { margin: 6cqw 0 0; opacity: .7; font-size: 4.4cqw; letter-spacing: 0; text-decoration: underline; }
+.gc-script.gc-back .gc-author { font-size: 4.4cqw; }
